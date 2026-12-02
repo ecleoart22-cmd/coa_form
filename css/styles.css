@@ -4,53 +4,53 @@
    ========================================================================== */
 
 :root {
-  /* Palette — Light Workspace */
-  --ui-bg: #e8edf5;
-  --ui-canvas: #e5ebf3;
-  --ui-canvas-dot: #cbd5e1;
-  --ui-surface: #ffffff;
-  --ui-subtle: #f8fafc;
-  --ui-border: #e2e8f0;
-  --ui-border-strong: #cbd5e1;
-  --ui-text: #0f172a;
-  --ui-text-secondary: #334155;
-  --ui-muted: #64748b;
+  /* Palette — Dark Workspace */
+  --ui-bg: #0b1220;
+  --ui-canvas: #0d1424;
+  --ui-canvas-dot: #1c2740;
+  --ui-surface: #131b2c;
+  --ui-subtle: #0f1622;
+  --ui-border: #1e2a3f;
+  --ui-border-strong: #2a3a52;
+  --ui-text: #e6edf5;
+  --ui-text-secondary: #b6c2d0;
+  --ui-muted: #8fa0b5;
 
   /* Brand & Semantic Accents */
-  --ui-primary: #1d4ed8;
-  --ui-primary-hover: #173e9e;
-  --ui-primary-active: #1e40af;
-  --ui-primary-soft: #eff6ff;
-  --ui-primary-border: #bfdbfe;
+  --ui-primary: #3b82f6;
+  --ui-primary-hover: #60a5fa;
+  --ui-primary-active: #2563eb;
+  --ui-primary-soft: #16233d;
+  --ui-primary-border: #2b3f66;
 
-  --ui-success: #059669;
-  --ui-success-hover: #047857;
-  --ui-success-soft: #ecfdf5;
-  --ui-success-border: #a7f3d0;
+  --ui-success: #34d399;
+  --ui-success-hover: #10b981;
+  --ui-success-soft: #0d1f1a;
+  --ui-success-border: #14532d;
 
-  --ui-warning: #d97706;
-  --ui-warning-hover: #b45309;
-  --ui-warning-soft: #fffbeb;
-  --ui-warning-border: #fde68a;
+  --ui-warning: #fbbf24;
+  --ui-warning-hover: #f59e0b;
+  --ui-warning-soft: #241a0c;
+  --ui-warning-border: #78350f;
 
-  --ui-danger: #dc2626;
-  --ui-danger-hover: #b91c1c;
-  --ui-danger-soft: #fef2f2;
-  --ui-danger-border: #fecaca;
+  --ui-danger: #f87171;
+  --ui-danger-hover: #ef4444;
+  --ui-danger-soft: #241a1c;
+  --ui-danger-border: #7f1d1d;
 
   /* Sidebar Dark Surface */
-  --sb-bg: #0b1220;
-  --sb-bg-elevated: #111b2e;
+  --sb-bg: #070b14;
+  --sb-bg-elevated: #0d1524;
   --sb-border: rgba(148, 163, 184, 0.12);
   --sb-text: #cbd5e1;
   --sb-muted: #7c8ba1;
 
   /* Interactive States */
-  --ui-focus-bg: rgba(37, 99, 235, 0.08);
-  --ui-hover-bg: rgba(37, 99, 235, 0.045);
-  --ui-row-hover: rgba(37, 99, 235, 0.035);
-  --ui-ring: 0 0 0 3px rgba(37, 99, 235, 0.24);
-  --ui-ring-dark: 0 0 0 3px rgba(96, 165, 250, 0.28);
+  --ui-focus-bg: rgba(59, 130, 246, 0.14);
+  --ui-hover-bg: rgba(59, 130, 246, 0.10);
+  --ui-row-hover: rgba(59, 130, 246, 0.08);
+  --ui-ring: 0 0 0 3px rgba(59, 130, 246, 0.35);
+  --ui-ring-dark: 0 0 0 3px rgba(96, 165, 250, 0.35);
 
   /* Radii & Elevation */
   --ui-radius-xs: 6px;
@@ -383,7 +383,7 @@ button, input, select, textarea {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(11, 18, 32, 0.92);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   border-bottom: 1px solid var(--ui-border);
@@ -647,7 +647,7 @@ button, input, select, textarea {
 
 .btn-accent {
   background: var(--ui-primary-soft);
-  color: var(--ui-primary-active);
+  color: #93c5fd;
   border-color: var(--ui-primary-border);
   box-shadow: none;
 }
@@ -668,7 +668,7 @@ button, input, select, textarea {
 
 .btn-secondary {
   background: var(--ui-surface);
-  color: #1e293b;
+  color: #e2e8f0;
   border-color: var(--ui-border-strong);
 }
 
@@ -1208,7 +1208,7 @@ tr:hover .row-del-btn,
   justify-content: space-between;
   padding: 18px 22px;
   border-bottom: 1px solid var(--ui-border);
-  background: linear-gradient(180deg, #ffffff 0%, var(--ui-subtle) 100%);
+  background: linear-gradient(180deg, var(--ui-surface) 0%, var(--ui-subtle) 100%);
 }
 
 .modal-header h2 {
