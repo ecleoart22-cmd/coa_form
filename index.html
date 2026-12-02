@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COA GAM Dynamic Forms — Editable, MySQL &amp; PDF Ready</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261203" />
+  <style id="dynamic-page-style"></style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar no-print" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-badge">COA</div>
+          <div>
+            <div class="brand-title">GAM Forms Suite</div>
+            <div class="brand-sub">PHP + MySQL &amp; PDF Ready</div>
+          </div>
+        </div>
+        <button class="icon-btn mobile-close" id="closeSidebarBtn" title="Close menu">&times;</button>
+      </div>
+
+      <div class="sidebar-section-label">Available Forms (9)</div>
+      <nav class="form-nav" id="formNav"></nav>
+
+      <div class="sidebar-footer">
+        <div class="defaults-card">
+          <div class="defaults-title">Global Defaults</div>
+          <label class="mini-field">
+            <span>Default Entity Name</span>
+            <input type="text" id="globalEntityName" placeholder="e.g. Department of..." />
+          </label>
+          <label class="mini-field">
+            <span>Default Fund Cluster</span>
+            <input type="text" id="globalFundCluster" placeholder="e.g. MDS Current" />
+          </label>
+          <button class="btn btn-sm btn-secondary w-full" id="applyDefaultsBtn" type="button">
+            Apply to Current Form
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="toolbar no-print">
+        <div class="toolbar-left">
+          <button class="icon-btn mobile-menu-btn" id="openSidebarBtn" title="Open forms menu">&#9776;</button>
+          <div class="active-form-info">
+            <span class="appendix-pill" id="toolbarAppendix">Appendix 61</span>
+            <h1 class="toolbar-title" id="toolbarTitle">Purchase Order</h1>
+          </div>
+          <span class="save-indicator" id="saveIndicator" title="Auto-saved locally">Saved</span>
+          <span class="db-badge db-local" id="dbStatusBadge" title="Storage mode">Local Mode</span>
+          <span class="lock-pill" id="pdfLockBadge" hidden>PDF Locked (Read-Only)</span>
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="toolbar-group">
+            <label class="toolbar-select-wrap" title="Paper Size">
+              <span>Paper</span>
+              <select id="paperSizeSelect">
+                <option value="A4">A4</option>
+                <option value="letter">Letter</option>
+                <option value="legal">Legal</option>
+              </select>
+            </label>
+            <label class="toolbar-select-wrap" title="Page Orientation">
+              <span>Layout</span>
+              <select id="orientationSelect">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="toolbar-group">
+            <label class="toggle-chip" title="Automatically compute totals, running balances, and words">
+              <input type="checkbox" id="autoCalcToggle" checked />
+              <span>Auto-Calc</span>
+            </label>
+          </div>
+
+          <div class="toolbar-group">
+            <button class="btn btn-secondary btn-sm" id="addRowBtn" type="button" title="Add 1 row to main table">+ Row</button>
+            <button class="btn btn-secondary btn-sm" id="add5RowsBtn" type="button" title="Add 5 rows to main table">+5 Rows</button>
+            <button class="btn btn-accent btn-sm" id="loadSampleBtn" type="button" title="Populate current form with June 2026 sample data">Load Sample</button>
+            <button class="btn btn-success btn-sm" id="saveRecordBtn" type="button" title="Save or update current form in database">Save to DB</button>
+            <button class="btn btn-secondary btn-sm" id="recordsBtn" type="button" title="Search, load, update, or delete saved records">
+              Records <span class="badge-count" id="recordsCount">0</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="exportJsonBtn" type="button" title="Download form data as JSON">Export</button>
+            <button class="btn btn-secondary btn-sm" id="importJsonBtn" type="button" title="Load form data from JSON">Import</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+            <button class="btn btn-danger-outline btn-sm" id="clearFormBtn" type="button" title="Clear all fields in current form">Clear</button>
+            <button class="btn btn-warning btn-sm" id="unlockEditBtn" type="button" hidden title="Unlock form to resume editing">Unlock to Edit</button>
+            <button class="btn btn-primary btn-sm" id="printPdfBtn" type="button" title="Lock form and Print / Save as PDF (Ctrl+P)">
+              &#128424; Print / Save PDF
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="status-bar no-print" id="statusBar" hidden></div>
+      <div class="toast-banner no-print" id="toastBanner" hidden></div>
+
+      <main class="canvas-scroll">
+        <div class="paper-sheet" id="paperSheet" data-paper="A4" data-orientation="portrait">
+          <div id="formContainer"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop no-print" id="recordsModal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="recordsModalTitle">Saved Records &amp; Database</h2>
+          <div class="modal-sub" id="recordsModalSub">Search, save, update, load, or delete saved forms</div>
+        </div>
+        <button class="icon-btn" id="closeRecordsModalBtn" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="save-draft-row">
+          <input type="text" id="recordLabelInput" placeholder="Record label (e.g., RCI 2026-06-06 or PO #26-05-220)" />
+          <button class="btn btn-success btn-sm" id="updateRecordBtn" type="button" hidden>Update Loaded</button>
+          <button class="btn btn-primary btn-sm" id="saveNewRecordBtn" type="button">Save as New</button>
+        </div>
+
+        <div class="search-filter-row">
+          <input type="search" id="recordsSearchInput" placeholder="Search by reference no., payee, entity, or keyword..." />
+          <select id="recordsFilterSelect">
+            <option value="">All Forms</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" hidden title="Insert June 2026 sample records into MySQL">Seed Sample DB</button>
+        </div>
+
+        <div class="drafts-list" id="recordsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js?v=20261203"></script>
+  <script src="js/forms.js?v=20261203"></script>
+  <script src="js/sample-data.js?v=20261203"></script>
+  <script src="js/app.js?v=20261203"></script>
+</body>
+</html>
