@@ -5,7 +5,7 @@
 
 :root {
   /* Palette — Light Workspace */
-  --ui-bg: #edf1f7;
+  --ui-bg: #e8edf5;
   --ui-canvas: #e5ebf3;
   --ui-canvas-dot: #cbd5e1;
   --ui-surface: #ffffff;
@@ -17,8 +17,8 @@
   --ui-muted: #64748b;
 
   /* Brand & Semantic Accents */
-  --ui-primary: #2563eb;
-  --ui-primary-hover: #1d4ed8;
+  --ui-primary: #1d4ed8;
+  --ui-primary-hover: #173e9e;
   --ui-primary-active: #1e40af;
   --ui-primary-soft: #eff6ff;
   --ui-primary-border: #bfdbfe;
