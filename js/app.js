@@ -371,8 +371,11 @@
     els.paperSheet.setAttribute('data-paper', prefs.paper);
     els.paperSheet.setAttribute('data-orientation', prefs.orientation);
 
+    // margin:0 removes browser date/title/URL headers-footers from the printed PDF.
+    // .paper-sheet padding provides the printable margin instead.
     els.dynamicPageStyle.textContent =
-      '@page { size: ' + prefs.paper + ' ' + prefs.orientation + '; margin: 10mm; }';
+      '@page { size: ' + prefs.paper + ' ' + prefs.orientation + '; margin: 0; }' +
+      '@media print { body { margin: 0 !important; } .paper-sheet { margin: 0 auto !important; box-shadow: none !important; } }';
   }
 
   function updateStatusBar(status) {
@@ -1272,6 +1275,15 @@
         applyPdfLockState();
         showToast('Form locked for PDF / read-only editing.', 'warn');
       }
+    });
+
+    const originalTitle = document.title;
+    window.addEventListener('beforeprint', () => {
+      // Blank title prevents the browser from printing date/title in the PDF header.
+      document.title = ' ';
+    });
+    window.addEventListener('afterprint', () => {
+      document.title = originalTitle;
     });
 
     els.printPdfBtn.addEventListener('click', () => {
