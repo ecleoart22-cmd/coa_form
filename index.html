@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nexus GAM — Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261218" />
+  <link rel="stylesheet" href="css/styles.css?v=20261220" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -171,6 +171,14 @@
         <button class="icon-btn" id="closeRecordsModalBtn" type="button">&times;</button>
       </div>
       <div class="modal-body">
+        <button type="button" class="records-preview no-print" data-open-report-preview title="Open report records">
+          <img src="assets/report-of-checks-issued.png" alt="Report of Checks Issued preview" />
+          <span class="records-preview-copy">
+            <strong>Report of Checks Issued</strong>
+            <small>June 1–30, 2026</small>
+          </span>
+          <span class="records-preview-arrow" aria-hidden="true">&#8594;</span>
+        </button>
         <div class="save-draft-row">
           <input type="text" id="recordLabelInput" placeholder="Record label (e.g., RCI 2026-06-06 or PO #26-05-220)" />
           <button class="btn btn-success btn-sm" id="updateRecordBtn" type="button" hidden>Update Loaded</button>
@@ -190,9 +198,9 @@
     </div>
   </div>
 
-  <script src="js/utils.js?v=20261218"></script>
-  <script src="js/forms.js?v=20261218"></script>
-  <script src="js/sample-data.js?v=20261218"></script>
-  <script src="js/app.js?v=20261218"></script>
+  <script src="js/utils.js?v=20261220"></script>
+  <script src="js/forms.js?v=20261220"></script>
+  <script src="js/sample-data.js?v=20261220"></script>
+  <script src="js/app.js?v=20261220"></script>
 </body>
 </html>

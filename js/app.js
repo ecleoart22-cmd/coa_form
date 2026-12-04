@@ -573,6 +573,22 @@
       dashStat('PDF mode', 'Locked', 'amber', 'Print-ready', STAT_ICONS.pdf) +
       '</div>' +
       '</section>' +
+      '<section class="records-showcase">' +
+      '<button type="button" class="records-showcase-button" data-open-records>' +
+      '<span class="records-showcase-preview">' +
+      '<img src="assets/report-of-checks-issued.png" alt="Report of Checks Issued" />' +
+      '</span>' +
+      '<span class="records-showcase-copy">' +
+      '<span class="records-showcase-kicker">Saved Documents</span>' +
+      '<strong>Report of Checks Issued</strong>' +
+      '<span>Period Covered: June 1–30, 2026</span>' +
+      '</span>' +
+      '<span class="records-showcase-action">' +
+      '<span>Open Records</span>' +
+      '<span class="records-showcase-arrow" aria-hidden="true">&#8594;</span>' +
+      '</span>' +
+      '</button>' +
+      '</section>' +
       '<div class="dash-section-head">' +
       '<h3>Available Forms</h3>' +
       '<span>' + visibleForms.length + ' official documents</span>' +
@@ -1136,6 +1152,12 @@
         return;
       }
 
+      const openRecordsBtn = e.target.closest('[data-open-records]');
+      if (openRecordsBtn) {
+        openRecordsModal(false);
+        return;
+      }
+
       const recordBtn = e.target.closest('[data-open-record]');
       if (recordBtn) {
         const id = Number(recordBtn.getAttribute('data-open-record'));
@@ -1361,6 +1383,10 @@
     });
     els.recordsModal.addEventListener('click', (e) => {
       if (e.target === els.recordsModal) els.recordsModal.hidden = true;
+      const reportPreview = e.target.closest('[data-open-report-preview]');
+      if (reportPreview) {
+        window.open('assets/report-of-checks-issued.png', '_blank', 'noopener');
+      }
     });
 
     let searchTimer = null;

@@ -1343,6 +1343,184 @@ tr:hover .row-del-btn,
   background: var(--ui-subtle);
 }
 
+.records-preview {
+  width: 100%;
+  min-height: 92px;
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid rgba(125, 170, 232, 0.18);
+  border-radius: 14px;
+  padding: 8px 14px 8px 8px;
+  color: var(--ui-text);
+  background:
+    linear-gradient(120deg, rgba(59, 130, 246, 0.14), rgba(139, 92, 246, 0.06)),
+    rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+}
+
+.records-preview img {
+  width: 116px;
+  height: 76px;
+  object-fit: cover;
+  object-position: top left;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #fff;
+}
+
+.records-preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.records-preview-copy strong {
+  font-size: 14px;
+}
+
+.records-preview-copy small {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+}
+
+.records-preview-arrow {
+  color: #60a5fa;
+  font-size: 18px;
+  transition: transform 0.18s var(--ease);
+}
+
+.records-preview:hover .records-preview-arrow {
+  transform: translateX(4px);
+}
+
+.records-showcase {
+  margin: 22px 0 6px;
+}
+
+.records-showcase-button {
+  width: 100%;
+  min-height: 126px;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid rgba(125, 170, 232, 0.18);
+  border-radius: 18px;
+  padding: 10px;
+  text-align: left;
+  color: #eaf1ff;
+  cursor: pointer;
+  background:
+    linear-gradient(100deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.07) 55%, rgba(255, 255, 255, 0.025)),
+    rgba(11, 21, 40, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 48px -38px rgba(59, 130, 246, 0.95);
+  backdrop-filter: blur(16px);
+  transition: transform 0.22s var(--ease), border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
+}
+
+.records-showcase-button:hover {
+  transform: translateY(-3px);
+  border-color: rgba(125, 170, 232, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 28px 58px -34px rgba(59, 130, 246, 0.95);
+}
+
+.records-showcase-preview {
+  height: 106px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #fff;
+}
+
+.records-showcase-preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.records-showcase-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.records-showcase-kicker {
+  color: #93c5fd;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.records-showcase-copy strong {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.records-showcase-copy > span:last-child {
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+
+.records-showcase-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(120deg, #2563eb, #60a5fa);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 14px 28px -16px #2563eb;
+}
+
+.records-showcase-arrow {
+  transition: transform 0.18s var(--ease);
+}
+
+.records-showcase-button:hover .records-showcase-arrow {
+  transform: translateX(4px);
+}
+
+@media (max-width: 640px) {
+  .records-preview {
+    grid-template-columns: 82px minmax(0, 1fr) auto;
+  }
+  .records-preview img {
+    width: 82px;
+  }
+  .records-showcase-button {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .records-showcase-preview {
+    height: 92px;
+  }
+  .records-showcase-copy strong {
+    font-size: 15px;
+  }
+  .records-showcase-action {
+    grid-column: 1 / -1;
+    justify-content: center;
+    margin: 0;
+  }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 980px) {
   .sidebar {
@@ -3119,36 +3297,36 @@ tr:hover .row-del-btn,
    Official letterhead + full-page form
    ========================================================================== */
 .form-letterhead {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 66px 1fr 66px;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
+  column-gap: 12px;
   margin: 0 0 14px;
   padding: 0 0 12px;
   border-bottom: 2.5px solid #1f2937;
   font-family: "Times New Roman", Times, Georgia, serif;
   color: #000000;
-  text-align: center;
   min-height: 66px;
 }
 
 .form-letterhead-logo {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  grid-column: 1;
+  justify-self: start;
   width: 66px;
   height: 66px;
   object-fit: contain;
   display: block;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  padding: 2px;
 }
 
 .form-letterhead-text {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 100%;
   text-align: center;
 }
 
@@ -3179,12 +3357,15 @@ tr:hover .row-del-btn,
   .form-letterhead {
     margin-bottom: 10px;
     padding-bottom: 8px;
-    gap: 14px;
+    grid-template-columns: 58px 1fr 58px;
+    column-gap: 10px;
+    min-height: 58px;
   }
 
   .form-letterhead-logo {
     width: 58px;
     height: 58px;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
   }
 
   .form-letterhead-name {
