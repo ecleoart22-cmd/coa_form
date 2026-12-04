@@ -3,26 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COA GAM Dynamic Forms — Editable, MySQL &amp; PDF Ready</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261203" />
+  <title>Nexus GAM — Government Accounting Forms</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261217" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
+  <div class="ambient-shell no-print" aria-hidden="true">
+    <span class="ambient-orb ambient-orb-one"></span>
+    <span class="ambient-orb ambient-orb-two"></span>
+    <span class="ambient-grid"></span>
+  </div>
   <div class="app-shell">
     <aside class="sidebar no-print" id="sidebar">
       <div class="sidebar-header">
         <div class="brand">
           <img class="brand-logo" src="/coa-gam/logo.jpg" alt="GAM Forms Suite" />
           <div>
-            <div class="brand-title">GAM Forms Suite</div>
-            <div class="brand-sub">PHP + MySQL &amp; PDF Ready</div>
+            <div class="brand-title">Nexus GAM</div>
+            <div class="brand-sub">Government Accounting Suite</div>
           </div>
         </div>
         <button class="icon-btn mobile-close" id="closeSidebarBtn" title="Close menu">&times;</button>
       </div>
 
-      <div class="sidebar-section-label">Available Forms (9)</div>
+      <div class="sidebar-section-label" id="availableFormsLabel">Available Forms (3)</div>
       <nav class="form-nav" id="formNav"></nav>
+
+      <div class="sidebar-quick no-print">
+        <div class="sidebar-section-label">Quick Actions</div>
+        <div class="quick-actions">
+          <button type="button" class="quick-action" id="sideRecordsBtn" title="Open saved records">
+            <span class="quick-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5.5" rx="7.5" ry="3"/>
+                <path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
+                <path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
+              </svg>
+            </span>
+            <span class="quick-action-label">Records</span>
+            <span class="quick-action-badge" id="sideRecordsCount">0</span>
+          </button>
+
+          <button type="button" class="quick-action" id="sideLoadSampleBtn" title="Load sample data into the current form">
+            <span class="quick-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v10"/><path d="m8 9 4 4 4-4"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </span>
+            <span class="quick-action-label">Load Sample</span>
+          </button>
+
+          <button type="button" class="quick-action" id="sideSaveRecordBtn" title="Save the current form as a record">
+            <span class="quick-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3"/><path d="M8 14h8v7H8z"/>
+              </svg>
+            </span>
+            <span class="quick-action-label">Save Record</span>
+          </button>
+
+          <button type="button" class="quick-action quick-action-primary" id="sidePrintBtn" title="Lock and print / save as PDF">
+            <span class="quick-action-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/>
+                <path d="M7 17h10v4H7z"/>
+              </svg>
+            </span>
+            <span class="quick-action-label">Print / PDF</span>
+          </button>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <div class="defaults-card">
@@ -82,8 +133,6 @@
           </div>
 
           <div class="toolbar-group">
-            <button class="btn btn-secondary btn-sm" id="addRowBtn" type="button" title="Add 1 row to main table">+ Row</button>
-            <button class="btn btn-secondary btn-sm" id="add5RowsBtn" type="button" title="Add 5 rows to main table">+5 Rows</button>
             <button class="btn btn-accent btn-sm" id="loadSampleBtn" type="button" title="Populate current form with June 2026 sample data">Load Sample</button>
             <button class="btn btn-success btn-sm" id="saveRecordBtn" type="button" title="Save or update current form in database">Save to DB</button>
             <button class="btn btn-secondary btn-sm" id="recordsBtn" type="button" title="Search, load, update, or delete saved records">
@@ -93,7 +142,7 @@
             <button class="btn btn-secondary btn-sm" id="importJsonBtn" type="button" title="Load form data from JSON">Import</button>
             <input type="file" id="importFileInput" accept=".json,application/json" hidden />
             <button class="btn btn-danger-outline btn-sm" id="clearFormBtn" type="button" title="Clear all fields in current form">Clear</button>
-            <button class="btn btn-warning btn-sm" id="unlockEditBtn" type="button" hidden title="Unlock form to resume editing">Unlock to Edit</button>
+            <button class="btn btn-warning btn-sm" id="unlockEditBtn" type="button" title="Lock / Unlock form for editing">Lock</button>
             <button class="btn btn-primary btn-sm" id="printPdfBtn" type="button" title="Lock form and Print / Save as PDF (Ctrl+P)">
               &#128424; Print / Save PDF
             </button>
@@ -141,9 +190,9 @@
     </div>
   </div>
 
-  <script src="js/utils.js?v=20261203"></script>
-  <script src="js/forms.js?v=20261203"></script>
-  <script src="js/sample-data.js?v=20261203"></script>
-  <script src="js/app.js?v=20261203"></script>
+  <script src="js/utils.js?v=20261217"></script>
+  <script src="js/forms.js?v=20261217"></script>
+  <script src="js/sample-data.js?v=20261217"></script>
+  <script src="js/app.js?v=20261217"></script>
 </body>
 </html>

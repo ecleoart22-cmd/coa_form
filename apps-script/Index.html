@@ -1,0 +1,4461 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COA GAM Dynamic Forms — Editable, MySQL &amp; PDF Ready</title>
+  <style>
+:root {
+  --ui-bg: #eef2f7;
+  --ui-surface: #ffffff;
+  --ui-border: #d7e0ea;
+  --ui-text: #182230;
+  --ui-muted: #5a6778;
+  --ui-primary: #1d4ed8;
+  --ui-primary-hover: #1e40af;
+  --ui-danger: #b91c1c;
+  --ui-success: #047857;
+  --ui-warning: #b45309;
+  --ui-focus-bg: rgba(37, 99, 235, 0.08);
+  --ui-hover-bg: rgba(37, 99, 235, 0.04);
+  --sidebar-width: 272px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 14px;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #0b1324 0%, #0f172a 100%);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1e293b;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 30;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.sidebar-section-label {
+  padding: 14px 16px 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.form-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.nav-item.active {
+  background: rgba(37, 99, 235, 0.24);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+.nav-item-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nav-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-item-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.nav-item.active .nav-item-sub {
+  color: #bfdbfe;
+}
+
+.nav-appx {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.nav-item.active .nav-appx {
+  background: #2563eb;
+  color: #fff;
+}
+
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.defaults-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.defaults-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #93c5fd;
+}
+
+.mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mini-field span {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.mini-field input {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 6px;
+  color: #fff;
+  padding: 5px 8px;
+  font-size: 12px;
+  outline: none;
+}
+
+.mini-field input:focus {
+  border-color: #60a5fa;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--ui-border);
+  padding: 10px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.active-form-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.appendix-pill {
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.toolbar-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.save-indicator {
+  font-size: 12px;
+  color: var(--ui-success);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.db-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.db-badge.db-mysql {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.db-badge.db-local {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.lock-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  white-space: nowrap;
+}
+
+.lock-pill[hidden] {
+  display: none;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--ui-border);
+}
+
+.toolbar-group:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.toolbar-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #f8fafc;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.toolbar-select-wrap select {
+  border: none;
+  background: transparent;
+  color: var(--ui-text);
+  font-weight: 600;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--ui-primary);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--ui-primary-hover);
+}
+
+.btn-success {
+  background: #047857;
+  color: #fff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #065f46;
+}
+
+.btn-accent {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.btn-warning {
+  background: #d97706;
+  color: #fff;
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: #b45309;
+}
+
+.btn-secondary {
+  background: #f8fafc;
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #eef2f6;
+}
+
+.btn-danger-outline {
+  background: #fff;
+  color: var(--ui-danger);
+  border-color: #fecaca;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.badge-count {
+  background: #e2e8f0;
+  color: #1e293b;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+.icon-btn {
+  border: 1px solid var(--ui-border);
+  background: #fff;
+  color: var(--ui-text);
+  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.mobile-menu-btn,
+.mobile-close {
+  display: none;
+}
+
+.status-bar {
+  padding: 7px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--ui-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.status-bar[hidden] {
+  display: none;
+}
+
+.status-bar.status-ok {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.status-bar.status-warn {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.status-bar.status-info {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.toast-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+  background: #0f172a;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.toast-banner.toast-ok {
+  background: #065f46;
+}
+
+.toast-banner.toast-warn {
+  background: #92400e;
+}
+
+.toast-banner.toast-error {
+  background: #991b1b;
+}
+
+.toast-banner[hidden] {
+  display: none;
+}
+
+.canvas-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 28px 20px 56px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background-color: #e6ecf4;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.paper-sheet {
+  background: #ffffff;
+  color: #000000;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 12mm 13mm;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+  position: relative;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.paper-sheet.pdf-locked-sheet {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16), 0 12px 34px rgba(15, 23, 42, 0.16);
+}
+
+.paper-sheet.pdf-locked-sheet #formContainer {
+  pointer-events: none;
+  user-select: none;
+}
+
+.paper-sheet.pdf-locked-sheet .row-action-col,
+.paper-sheet.pdf-locked-sheet .subtable-toolbar,
+.paper-sheet.pdf-locked-sheet [data-add-table] {
+  display: none !important;
+}
+
+.paper-sheet.pdf-locked-sheet .f-input,
+.paper-sheet.pdf-locked-sheet .f-textarea {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.paper-sheet.pdf-locked-sheet .f-input.line-input {
+  border-bottom: 1px solid #000 !important;
+}
+
+.paper-sheet.pdf-locked-sheet .f-input::placeholder,
+.paper-sheet.pdf-locked-sheet .f-textarea::placeholder {
+  color: transparent !important;
+}
+
+.paper-sheet[data-paper="letter"][data-orientation="portrait"] {
+  width: 215.9mm;
+  min-height: 279.4mm;
+}
+
+.paper-sheet[data-paper="legal"][data-orientation="portrait"] {
+  width: 215.9mm;
+  min-height: 355.6mm;
+}
+
+.paper-sheet[data-paper="A4"][data-orientation="landscape"] {
+  width: 297mm;
+  min-height: 210mm;
+}
+
+.paper-sheet[data-paper="letter"][data-orientation="landscape"] {
+  width: 279.4mm;
+  min-height: 215.9mm;
+}
+
+.paper-sheet[data-paper="legal"][data-orientation="landscape"] {
+  width: 355.6mm;
+  min-height: 215.9mm;
+}
+
+.coa-form {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 10.5pt;
+  line-height: 1.25;
+  color: #000;
+  width: 100%;
+}
+
+.coa-appendix-tag {
+  text-align: right;
+  font-style: italic;
+  font-size: 10.5pt;
+  margin-bottom: 6px;
+}
+
+.coa-title {
+  text-align: center;
+  font-size: 13pt;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin: 2px 0 6px;
+  text-transform: uppercase;
+}
+
+.coa-subtitle-center {
+  text-align: center;
+  font-weight: 700;
+  font-size: 11pt;
+  margin-bottom: 4px;
+}
+
+.f-input,
+.f-textarea {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: #000;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 1px 4px;
+  width: 100%;
+  outline: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.f-input:hover:not(:disabled):not([readonly]),
+.f-textarea:hover:not(:disabled):not([readonly]) {
+  background: var(--ui-hover-bg);
+}
+
+.f-input:focus:not(:disabled):not([readonly]),
+.f-textarea:focus:not(:disabled):not([readonly]) {
+  background: var(--ui-focus-bg);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.f-input.line-input {
+  border-bottom: 1px solid #000;
+  border-radius: 0;
+  padding: 0 4px 1px;
+}
+
+.f-input.line-input:focus:not(:disabled):not([readonly]) {
+  border-bottom-color: #1d4ed8;
+}
+
+.f-input.center {
+  text-align: center;
+}
+
+.f-input.right {
+  text-align: right;
+}
+
+.f-input.bold {
+  font-weight: 700;
+}
+
+.f-input[readonly].computed-field,
+.f-input:disabled,
+.f-textarea:disabled {
+  color: #000;
+  cursor: default;
+  opacity: 1;
+}
+
+.f-textarea {
+  resize: none;
+  overflow: hidden;
+  min-height: 20px;
+  line-height: 1.25;
+  display: block;
+}
+
+.field-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+}
+
+.field-row > label,
+.field-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.field-row > .f-input,
+.field-row > .f-textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.unboxed-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 6px 0 4px;
+}
+
+.unboxed-meta .meta-left {
+  flex: 1.3;
+}
+
+.unboxed-meta .meta-right {
+  flex: 1;
+}
+
+.coa-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.coa-table th,
+.coa-table td {
+  border: 1px solid #000;
+  padding: 2px 4px;
+  vertical-align: middle;
+  word-wrap: break-word;
+}
+
+.coa-table.thick-outer {
+  border: 1.6px solid #000;
+}
+
+.coa-table th {
+  font-weight: 700;
+  text-align: center;
+}
+
+.coa-table td.top {
+  vertical-align: top;
+}
+
+.coa-table td.num-cell,
+.coa-table td.right {
+  text-align: right;
+}
+
+.coa-table td.center {
+  text-align: center;
+}
+
+.coa-table tr.section-heavy-top td,
+.coa-table tr.section-heavy-top th {
+  border-top: 1.6px solid #000;
+}
+
+.coa-table tr.section-heavy-bottom td,
+.coa-table tr.section-heavy-bottom th {
+  border-bottom: 1.6px solid #000;
+}
+
+.cell-pad {
+  padding: 4px 6px !important;
+}
+
+.row-action-col {
+  width: 24px !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 2px !important;
+  text-align: center !important;
+}
+
+.row-del-btn {
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #dc2626;
+  border-radius: 4px;
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+tr:hover .row-del-btn,
+.row-del-btn:focus {
+  opacity: 1;
+}
+
+.row-del-btn:hover {
+  background: #fee2e2;
+}
+
+.subtable-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.sig-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 6px 10px 4px;
+}
+
+.sig-line-wrap {
+  width: 88%;
+  margin-top: 22px;
+  border-bottom: 1px solid #000;
+  padding-bottom: 1px;
+}
+
+.sig-caption {
+  font-size: 9.5pt;
+  margin-top: 2px;
+}
+
+.sig-subline-wrap {
+  width: 72%;
+  margin-top: 14px;
+  border-bottom: 1px solid #000;
+  padding-bottom: 1px;
+}
+
+.check-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1.2px solid #000;
+  background: #fff;
+  display: inline-grid;
+  place-content: center;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.check-item input[type="checkbox"]:checked::before {
+  content: "✓";
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #000;
+}
+
+.compact-form {
+  font-size: 9.5pt;
+}
+
+.compact-form .coa-table th,
+.compact-form .coa-table td {
+  padding: 2px 3px;
+}
+
+.avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+
+.modal-card.modal-wide {
+  max-width: 740px;
+}
+
+.modal-sub {
+  font-size: 12px;
+  color: var(--ui-muted);
+  margin-top: 2px;
+}
+
+.search-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-filter-row input[type="search"] {
+  flex: 1;
+  min-width: 200px;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.search-filter-row select {
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 13px;
+  background: #f8fafc;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.save-draft-row {
+  display: flex;
+  gap: 8px;
+}
+
+.save-draft-row input {
+  flex: 1;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.drafts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draft-item {
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.draft-meta-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.draft-meta-sub {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+.draft-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 24px 12px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 980px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .mobile-menu-btn,
+  .mobile-close {
+    display: grid;
+  }
+
+  .canvas-scroll {
+    padding: 12px 8px 32px;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  .row-action-col,
+  .subtable-toolbar,
+  .sidebar,
+  .toolbar,
+  .status-bar,
+  .toast-banner,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  .app-shell,
+  .main-area,
+  .canvas-scroll {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .paper-sheet,
+  .paper-sheet.pdf-locked-sheet {
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .f-input,
+  .f-textarea {
+    background: transparent !important;
+    border-color: transparent !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
+
+  .f-input.line-input {
+    border-bottom: 1px solid #000 !important;
+  }
+
+  .f-input::placeholder,
+  .f-textarea::placeholder {
+    color: transparent !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+</style>
+  <style id="dynamic-page-style"></style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar no-print" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-badge">COA</div>
+          <div>
+            <div class="brand-title">GAM Forms Suite</div>
+            <div class="brand-sub">PHP + MySQL &amp; PDF Ready</div>
+          </div>
+        </div>
+        <button class="icon-btn mobile-close" id="closeSidebarBtn" title="Close menu">&times;</button>
+      </div>
+
+      <div class="sidebar-section-label">Available Forms (9)</div>
+      <nav class="form-nav" id="formNav"></nav>
+
+      <div class="sidebar-footer">
+        <div class="defaults-card">
+          <div class="defaults-title">Global Defaults</div>
+          <label class="mini-field">
+            <span>Default Entity Name</span>
+            <input type="text" id="globalEntityName" placeholder="e.g. Department of..." />
+          </label>
+          <label class="mini-field">
+            <span>Default Fund Cluster</span>
+            <input type="text" id="globalFundCluster" placeholder="e.g. MDS Current" />
+          </label>
+          <button class="btn btn-sm btn-secondary w-full" id="applyDefaultsBtn" type="button">
+            Apply to Current Form
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="toolbar no-print">
+        <div class="toolbar-left">
+          <button class="icon-btn mobile-menu-btn" id="openSidebarBtn" title="Open forms menu">&#9776;</button>
+          <div class="active-form-info">
+            <span class="appendix-pill" id="toolbarAppendix">Appendix 61</span>
+            <h1 class="toolbar-title" id="toolbarTitle">Purchase Order</h1>
+          </div>
+          <span class="save-indicator" id="saveIndicator" title="Auto-saved locally">Saved</span>
+          <span class="db-badge db-local" id="dbStatusBadge" title="Storage mode">Local Mode</span>
+          <span class="lock-pill" id="pdfLockBadge" hidden>PDF Locked (Read-Only)</span>
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="toolbar-group">
+            <label class="toolbar-select-wrap" title="Paper Size">
+              <span>Paper</span>
+              <select id="paperSizeSelect">
+                <option value="A4">A4</option>
+                <option value="letter">Letter</option>
+                <option value="legal">Legal</option>
+              </select>
+            </label>
+            <label class="toolbar-select-wrap" title="Page Orientation">
+              <span>Layout</span>
+              <select id="orientationSelect">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="toolbar-group">
+            <label class="toggle-chip" title="Automatically compute totals, running balances, and words">
+              <input type="checkbox" id="autoCalcToggle" checked />
+              <span>Auto-Calc</span>
+            </label>
+          </div>
+
+          <div class="toolbar-group">
+            <button class="btn btn-secondary btn-sm" id="addRowBtn" type="button" title="Add 1 row to main table">+ Row</button>
+            <button class="btn btn-secondary btn-sm" id="add5RowsBtn" type="button" title="Add 5 rows to main table">+5 Rows</button>
+            <button class="btn btn-accent btn-sm" id="loadSampleBtn" type="button" title="Populate current form with June 2026 sample data">Load Sample</button>
+            <button class="btn btn-success btn-sm" id="saveRecordBtn" type="button" title="Save or update current form in database">Save to DB</button>
+            <button class="btn btn-secondary btn-sm" id="recordsBtn" type="button" title="Search, load, update, or delete saved records">
+              Records <span class="badge-count" id="recordsCount">0</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="exportJsonBtn" type="button" title="Download form data as JSON">Export</button>
+            <button class="btn btn-secondary btn-sm" id="importJsonBtn" type="button" title="Load form data from JSON">Import</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+            <button class="btn btn-danger-outline btn-sm" id="clearFormBtn" type="button" title="Clear all fields in current form">Clear</button>
+            <button class="btn btn-warning btn-sm" id="unlockEditBtn" type="button" title="Lock / Unlock form for editing">Lock</button>
+            <button class="btn btn-primary btn-sm" id="printPdfBtn" type="button" title="Lock form and Print / Save as PDF (Ctrl+P)">
+              &#128424; Print / Save PDF
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="status-bar no-print" id="statusBar" hidden></div>
+      <div class="toast-banner no-print" id="toastBanner" hidden></div>
+
+      <main class="canvas-scroll">
+        <div class="paper-sheet" id="paperSheet" data-paper="A4" data-orientation="portrait">
+          <div id="formContainer"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop no-print" id="recordsModal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="recordsModalTitle">Saved Records &amp; Database</h2>
+          <div class="modal-sub" id="recordsModalSub">Search, save, update, load, or delete saved forms</div>
+        </div>
+        <button class="icon-btn" id="closeRecordsModalBtn" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="save-draft-row">
+          <input type="text" id="recordLabelInput" placeholder="Record label (e.g., RCI 2026-06-06 or PO #26-05-220)" />
+          <button class="btn btn-success btn-sm" id="updateRecordBtn" type="button" hidden>Update Loaded</button>
+          <button class="btn btn-primary btn-sm" id="saveNewRecordBtn" type="button">Save as New</button>
+        </div>
+
+        <div class="search-filter-row">
+          <input type="search" id="recordsSearchInput" placeholder="Search by reference no., payee, entity, or keyword..." />
+          <select id="recordsFilterSelect">
+            <option value="">All Forms</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" hidden title="Insert June 2026 sample records into MySQL">Seed Sample DB</button>
+        </div>
+
+        <div class="drafts-list" id="recordsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(function (global) {
+  'use strict';
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function parseNum(val) {
+    if (val === null || val === undefined) return null;
+    const cleaned = String(val).replace(/[₱$,\s]/g, '').trim();
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function formatMoney(num) {
+    if (num === null || num === undefined || !Number.isFinite(num)) return '';
+    return num.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
+  function formatQty(num) {
+    if (num === null || num === undefined || !Number.isFinite(num)) return '';
+    if (Number.isInteger(num)) return num.toLocaleString('en-US');
+    return num.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 4,
+    });
+  }
+
+  const ONES = [
+    '', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+    'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN',
+    'SEVENTEEN', 'EIGHTEEN', 'NINETEEN',
+  ];
+  const TENS = [
+    '', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY',
+  ];
+  const SCALES = ['', 'THOUSAND', 'MILLION', 'BILLION', 'TRILLION'];
+
+  function threeDigitsToWords(n) {
+    let words = [];
+    const hundreds = Math.floor(n / 100);
+    const rem = n % 100;
+    if (hundreds > 0) {
+      words.push(ONES[hundreds] + ' HUNDRED');
+    }
+    if (rem > 0) {
+      if (rem < 20) {
+        words.push(ONES[rem]);
+      } else {
+        const t = Math.floor(rem / 10);
+        const o = rem % 10;
+        words.push(TENS[t] + (o ? '-' + ONES[o] : ''));
+      }
+    }
+    return words.join(' ');
+  }
+
+  function intToWords(num) {
+    if (num === 0) return 'ZERO';
+    let parts = [];
+    let scaleIdx = 0;
+    while (num > 0 && scaleIdx < SCALES.length) {
+      const chunk = num % 1000;
+      if (chunk > 0) {
+        const chunkWords = threeDigitsToWords(chunk);
+        parts.unshift(SCALES[scaleIdx] ? chunkWords + ' ' + SCALES[scaleIdx] : chunkWords);
+      }
+      num = Math.floor(num / 1000);
+      scaleIdx++;
+    }
+    return parts.join(' ').trim();
+  }
+
+  function amountToPesoWords(amount) {
+    if (amount === null || amount === undefined || !Number.isFinite(amount) || amount <= 0) {
+      return '';
+    }
+    const rounded = Math.round(amount * 100) / 100;
+    const whole = Math.floor(rounded);
+    const centavos = Math.round((rounded - whole) * 100);
+    const pesoWord = whole === 1 ? 'PESO' : 'PESOS';
+    const wholeStr = intToWords(whole) + ' ' + pesoWord;
+    if (centavos > 0) {
+      const centStr = String(centavos).padStart(2, '0') + '/100';
+      return wholeStr + ' AND ' + centStr + ' ONLY';
+    }
+    return wholeStr + ' ONLY';
+  }
+
+  function autoResizeTextarea(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(20, el.scrollHeight) + 'px';
+  }
+
+  global.GamUtils = {
+    esc,
+    parseNum,
+    formatMoney,
+    formatQty,
+    amountToPesoWords,
+    autoResizeTextarea,
+  };
+})(window);
+
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  const { esc, parseNum, formatMoney, formatQty, amountToPesoWords } = global.GamUtils;
+
+  function makeRows(count, factory) {
+    const arr = [];
+    for (let i = 0; i < count; i++) arr.push(factory());
+    return arr;
+  }
+
+  function renderTextInput(path, value, opts) {
+    const o = opts || {};
+    const cls = ['f-input', o.className || ''].filter(Boolean).join(' ');
+    const ro = o.readonly ? ' readonly' : '';
+    const ph = o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : '';
+    const extra = o.extra || '';
+    return (
+      '<input type="text" class="' + cls + '" data-path="' + esc(path) + '" value="' + esc(value || '') + '"' +
+      ph + ro + extra + ' />'
+    );
+  }
+
+  function renderTextarea(path, value, opts) {
+    const o = opts || {};
+    const cls = ['f-textarea', o.className || ''].filter(Boolean).join(' ');
+    const ph = o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : '';
+    const rows = o.rows || 1;
+    return (
+      '<textarea class="' + cls + '" rows="' + rows + '" data-path="' + esc(path) + '"' + ph + '>' +
+      esc(value || '') +
+      '</textarea>'
+    );
+  }
+
+  function renderDateInput(path, value, opts) {
+    const o = opts || {};
+    const cls = ['f-input', o.className || ''].filter(Boolean).join(' ');
+    const ro = o.readonly ? ' readonly' : '';
+    const extra = o.extra || '';
+    return (
+      '<input type="date" class="' + cls + '" data-path="' + esc(path) + '" value="' + esc(value || '') + '"' +
+      ro + extra + ' />'
+    );
+  }
+
+  function renderSelect(path, value, options, opts) {
+    const o = opts || {};
+    const cls = ['f-input', o.className || ''].filter(Boolean).join(' ');
+    const ro = o.readonly ? ' disabled' : '';
+    const selected = value === null || value === undefined ? '' : String(value);
+    const list = Array.isArray(options) ? options.slice() : [];
+    if (selected !== '' && list.indexOf(selected) === -1) {
+      list.unshift(selected);
+    }
+    return (
+      '<select class="' + cls + '" data-path="' + esc(path) + '"' + ro + '>' +
+      list
+        .map(function (opt) {
+          const optValue = typeof opt === 'object' ? opt.value : opt;
+          const optLabel = typeof opt === 'object' ? opt.label : opt;
+          return (
+            '<option value="' + esc(optValue) + '"' +
+            (String(optValue) === selected ? ' selected' : '') +
+            '>' + esc(optLabel) + '</option>'
+          );
+        })
+        .join('') +
+      '</select>'
+    );
+  }
+
+  function renderCheckbox(path, checked, labelText) {
+    return (
+      '<label class="check-item">' +
+      '<input type="checkbox" data-path="' + esc(path) + '"' + (checked ? ' checked' : '') + ' />' +
+      '<span>' + esc(labelText) + '</span>' +
+      '</label>'
+    );
+  }
+
+  function renderRowDelete(tableKey, index) {
+    return (
+      '<td class="row-action-col no-print">' +
+      '<button type="button" class="row-del-btn" data-del-table="' + esc(tableKey) + '" data-del-idx="' + index + '" title="Remove row">&times;</button>' +
+      '</td>'
+    );
+  }
+
+  const appendix61 = {
+    id: 'appendix61',
+    appendix: 'Appendix 61',
+    title: 'Purchase Order',
+    category: 'Procurement',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      stockProperty: '',
+      unit: '',
+      description: '',
+      quantity: '',
+      unitCost: '',
+      amount: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        supplier: '',
+        address: '',
+        tin: '',
+        poNo: '',
+        date: '',
+        modeOfProcurement: '',
+        placeOfDelivery: '',
+        dateOfDelivery: '',
+        deliveryTerm: '',
+        paymentTerm: '',
+        items: makeRows(12, appendix61.rowFactory),
+        totalAmount: '',
+        totalAmountWords: '',
+        wordsManual: false,
+        supplierName: '',
+        supplierDate: '',
+        officialName: '',
+        officialDesignation: '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        fundsAvailable: '',
+        accountantName: '',
+        orsBursNo: '',
+        orsBursDate: '',
+        orsBursAmount: '',
+      };
+    },
+    recalculate(state) {
+      let total = 0;
+      let hasItems = false;
+      state.items.forEach((row) => {
+        const qty = parseNum(row.quantity);
+        const cost = parseNum(row.unitCost);
+        if (qty !== null && cost !== null) {
+          const amt = qty * cost;
+          row.amount = formatMoney(amt);
+          total += amt;
+          hasItems = true;
+        } else {
+          const manualAmt = parseNum(row.amount);
+          if (manualAmt !== null) {
+            total += manualAmt;
+            hasItems = true;
+          } else if (qty === null || cost === null) {
+            if (!row.quantity && !row.unitCost) row.amount = '';
+          }
+        }
+      });
+      state.totalAmount = hasItems ? formatMoney(total) : '';
+      if (!state.wordsManual) {
+        state.totalAmountWords = hasItems && total > 0 ? amountToPesoWords(total) : '';
+      }
+      return hasItems
+        ? { type: 'info', text: 'Purchase Order Total: ₱' + formatMoney(total) }
+        : null;
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.stockProperty', row.stockProperty, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.unit', row.unit, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.description', row.description) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.quantity', row.quantity, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.unitCost', row.unitCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.amount', row.amount, { className: 'right' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 61</div>' +
+        '<div class="coa-title">PURCHASE ORDER</div>' +
+        '<div class="coa-subtitle-center">' +
+        renderTextInput('entityName', state.entityName, { className: 'center bold', placeholder: 'Entity Name' }) +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:12%" />' +
+        '<col style="width:10%" />' +
+        '<col style="width:40%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:13%" />' +
+        '<col style="width:14%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Supplier :</span>' + renderTextInput('supplier', state.supplier, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Address :</span>' + renderTextInput('address', state.address, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">TIN :</span>' + renderTextInput('tin', state.tin, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">P.O. No. :</span>' + renderTextInput('poNo', state.poNo, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Date :</span>' + renderTextInput('date', state.date, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Mode of Procurement :</span>' + renderTextInput('modeOfProcurement', state.modeOfProcurement, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top">' +
+        '<td colspan="6" class="cell-pad">' +
+        '<div>Gentlemen:</div>' +
+        '<div style="padding-left:20px;">Please furnish this Office the following articles subject to the terms and conditions contained herein:</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Place of Delivery :</span>' + renderTextInput('placeOfDelivery', state.placeOfDelivery, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Date of Delivery :</span>' + renderTextInput('dateOfDelivery', state.dateOfDelivery, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Delivery Term :</span>' + renderTextInput('deliveryTerm', state.deliveryTerm, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Payment Term :</span>' + renderTextInput('paymentTerm', state.paymentTerm, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr>' +
+        '<th>Stock/<br/>Property No.</th>' +
+        '<th>Unit</th>' +
+        '<th>Description</th>' +
+        '<th>Quantity</th>' +
+        '<th>Unit Cost</th>' +
+        '<th>Amount</th>' +
+        '<th class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        rowsHtml +
+        '<tr class="section-heavy-top">' +
+        '<td colspan="5" class="cell-pad">' +
+        '<div class="field-row">' +
+        '<span class="field-label"><strong>(Total Amount in Words)</strong></span>' +
+        renderTextInput('totalAmountWords', state.totalAmountWords, { className: 'bold' }) +
+        '</div>' +
+        '</td>' +
+        '<td class="cell-pad">' +
+        renderTextInput('totalAmount', state.totalAmount, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top avoid-break">' +
+        '<td colspan="6" class="cell-pad">' +
+        '<div style="padding-left:22px;margin-bottom:8px;">In case of failure to make the full delivery within the time specified above, a penalty of one-tenth (1/10) of one percent for every day of delay shall be imposed on the undelivered item/s.</div>' +
+        '<div style="display:flex;gap:16px;padding:4px 8px;">' +
+        '<div style="flex:1;">' +
+        '<div>Conforme:</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('supplierName', state.supplierName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name of Supplier</div>' +
+        '<div class="sig-subline-wrap">' + renderTextInput('supplierDate', state.supplierDate, { className: 'center' }) + '</div>' +
+        '<div class="sig-caption">Date</div>' +
+        '</div>' +
+        '</div>' +
+        '<div style="flex:1;">' +
+        '<div>Very truly yours,</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('officialName', state.officialName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name of Authorized Official</div>' +
+        '<div class="sig-subline-wrap">' + renderTextInput('officialDesignation', state.officialDesignation, { className: 'center' }) + '</div>' +
+        '<div class="sig-caption">Designation</div>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top avoid-break">' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Funds Available :</strong></span>' + renderTextInput('fundsAvailable', state.fundsAvailable, { className: 'line-input' }) + '</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('accountantName', state.accountantName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name of Chief Accountant/Head of Accounting Division/Unit</div>' +
+        '</div>' +
+        '</td>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>ORS/BURS No. :</strong></span>' + renderTextInput('orsBursNo', state.orsBursNo, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Date of the ORS/BURS:</strong></span>' + renderTextInput('orsBursDate', state.orsBursDate, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Amount :</strong></span>' + renderTextInput('orsBursAmount', state.orsBursAmount, { className: 'line-input right' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix60 = {
+    id: 'appendix60',
+    appendix: 'Appendix 60',
+    title: 'Purchase Request',
+    category: 'Procurement',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      stockNo: '',
+      unit: '',
+      description: '',
+      quantity: '',
+      unitCost: '',
+      totalCost: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        officeSection: '',
+        prNo: '',
+        rcc: '',
+        date: '',
+        items: makeRows(16, appendix60.rowFactory),
+        purpose: '',
+        reqName: '',
+        reqDesignation: '',
+        appName: '',
+        appDesignation: '',
+      };
+    },
+    recalculate(state) {
+      let total = 0;
+      let hasItems = false;
+      state.items.forEach((row) => {
+        const qty = parseNum(row.quantity);
+        const cost = parseNum(row.unitCost);
+        if (qty !== null && cost !== null) {
+          const amt = qty * cost;
+          row.totalCost = formatMoney(amt);
+          total += amt;
+          hasItems = true;
+        } else {
+          const manual = parseNum(row.totalCost);
+          if (manual !== null) {
+            total += manual;
+            hasItems = true;
+          } else if (!row.quantity && !row.unitCost) {
+            row.totalCost = '';
+          }
+        }
+      });
+      return hasItems
+        ? { type: 'info', text: 'Purchase Request Total Estimated Cost: ₱' + formatMoney(total) }
+        : null;
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.stockNo', row.stockNo, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.unit', row.unit, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.description', row.description) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.quantity', row.quantity, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.unitCost', row.unitCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.totalCost', row.totalCost, { className: 'right' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 60</div>' +
+        '<div class="coa-title">PURCHASE REQUEST</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left"><div class="field-row"><span class="field-label"><strong>Entity Name:</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div></div>' +
+        '<div class="meta-right"><div class="field-row"><span class="field-label"><strong>Fund Cluster:</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div></div>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:14%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:33%" />' +
+        '<col style="width:14%" />' +
+        '<col style="width:13%" />' +
+        '<col style="width:15%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Office/Section :</span>' + renderTextarea('officeSection', state.officeSection, { rows: 2 }) + '</div>' +
+        '</td>' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>PR No.:</strong></span>' + renderTextInput('prNo', state.prNo, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Responsibility Center Code :</strong></span>' + renderTextInput('rcc', state.rcc, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>Date:</strong></span>' + renderTextInput('date', state.date, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<th>Stock/<br/>Property No.</th>' +
+        '<th>Unit</th>' +
+        '<th>Item Description</th>' +
+        '<th>Quantity</th>' +
+        '<th>Unit Cost</th>' +
+        '<th>Total Cost</th>' +
+        '<th class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        rowsHtml +
+        '<tr class="section-heavy-top">' +
+        '<td colspan="6" class="cell-pad top">' +
+        '<div style="display:flex;align-items:flex-start;gap:6px;">' +
+        '<span class="field-label">Purpose:</span>' +
+        renderTextarea('purpose', state.purpose, { rows: 3 }) +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top avoid-break">' +
+        '<td style="border-bottom:none;"></td>' +
+        '<td colspan="2" class="cell-pad">Requested by:</td>' +
+        '<td colspan="3" class="cell-pad">Approved by:</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad">Signature :</td>' +
+        '<td colspan="2" class="cell-pad" style="height:28px;"></td>' +
+        '<td colspan="3" class="cell-pad" style="height:28px;"></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad">Printed Name :</td>' +
+        '<td colspan="2" class="cell-pad">' + renderTextInput('reqName', state.reqName, { className: 'center bold' }) + '</td>' +
+        '<td colspan="3" class="cell-pad">' + renderTextInput('appName', state.appName, { className: 'center bold' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad">Designation :</td>' +
+        '<td colspan="2" class="cell-pad">' + renderTextInput('reqDesignation', state.reqDesignation, { className: 'center' }) + '</td>' +
+        '<td colspan="3" class="cell-pad">' + renderTextInput('appDesignation', state.appDesignation, { className: 'center' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix57 = {
+    id: 'appendix57',
+    appendix: 'Appendix 57',
+    title: 'Supplies Ledger Card',
+    category: 'Inventory',
+    defaultPaper: 'A4',
+    defaultOrientation: 'landscape',
+    rowFactory: () => ({
+      date: '',
+      reference: '',
+      recQty: '',
+      recUnitCost: '',
+      recTotalCost: '',
+      issQty: '',
+      issUnitCost: '',
+      issTotalCost: '',
+      balQty: '',
+      balUnitCost: '',
+      balTotalCost: '',
+      daysToConsume: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        item: '',
+        description: '',
+        uom: '',
+        itemCode: '',
+        reorderPoint: '',
+        items: makeRows(14, appendix57.rowFactory),
+      };
+    },
+    recalculate(state) {
+      let runningQty = 0;
+      let runningTotal = 0;
+      let runningUnit = 0;
+      let hasMovement = false;
+
+      state.items.forEach((row, idx) => {
+        const rQty = parseNum(row.recQty);
+        const rUnit = parseNum(row.recUnitCost);
+        let rTot = parseNum(row.recTotalCost);
+        if (rQty !== null && rUnit !== null) {
+          rTot = rQty * rUnit;
+          row.recTotalCost = formatMoney(rTot);
+        }
+
+        const iQty = parseNum(row.issQty);
+        let iUnit = parseNum(row.issUnitCost);
+        let iTot = parseNum(row.issTotalCost);
+        if (iQty !== null) {
+          if (iUnit === null && runningUnit > 0) {
+            iUnit = runningUnit;
+            row.issUnitCost = formatMoney(iUnit);
+          }
+          if (iUnit !== null) {
+            iTot = iQty * iUnit;
+            row.issTotalCost = formatMoney(iTot);
+          }
+        }
+
+        const rowHasActivity = rQty !== null || iQty !== null || rTot !== null || iTot !== null;
+        if (rowHasActivity) {
+          hasMovement = true;
+          runningQty = runningQty + (rQty || 0) - (iQty || 0);
+          runningTotal = runningTotal + (rTot || 0) - (iTot || 0);
+          runningUnit = runningQty > 0 ? runningTotal / runningQty : 0;
+          row.balQty = formatQty(runningQty);
+          row.balUnitCost = runningQty > 0 ? formatMoney(runningUnit) : '';
+          row.balTotalCost = formatMoney(runningTotal);
+        } else if (idx === 0 && parseNum(row.balQty) !== null) {
+          hasMovement = true;
+          runningQty = parseNum(row.balQty) || 0;
+          runningUnit = parseNum(row.balUnitCost) || 0;
+          const bTot = parseNum(row.balTotalCost);
+          runningTotal = bTot !== null ? bTot : runningQty * runningUnit;
+          if (bTot === null && runningQty > 0 && runningUnit > 0) {
+            row.balTotalCost = formatMoney(runningTotal);
+          }
+        } else {
+          if (hasMovement && !row.date && !row.reference) {
+            row.balQty = '';
+            row.balUnitCost = '';
+            row.balTotalCost = '';
+          }
+        }
+      });
+
+      if (!hasMovement) return null;
+      const rop = parseNum(state.reorderPoint);
+      if (rop !== null && runningQty <= rop) {
+        return {
+          type: 'warn',
+          text: 'Stock Alert: Current Balance (' + formatQty(runningQty) + ') is at or below Re-order Point (' + formatQty(rop) + ').',
+        };
+      }
+      return {
+        type: 'info',
+        text: 'Ending Balance: ' + formatQty(runningQty) + ' | Moving Avg Unit Cost: ₱' + formatMoney(runningUnit) + ' | Total Value: ₱' + formatMoney(runningTotal),
+      };
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.date', row.date, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.reference', row.reference) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.recQty', row.recQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.recUnitCost', row.recUnitCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.recTotalCost', row.recTotalCost, { className: 'right' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.issQty', row.issQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.issUnitCost', row.issUnitCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.issTotalCost', row.issTotalCost, { className: 'right' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balQty', row.balQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balUnitCost', row.balUnitCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balTotalCost', row.balTotalCost, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.daysToConsume', row.daysToConsume, { className: 'center' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form compact-form">' +
+        '<div class="coa-appendix-tag">Appendix 57</div>' +
+        '<div class="coa-title">SUPPLIES LEDGER CARD</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left"><div class="field-row"><span class="field-label"><strong>Entity Name :</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div></div>' +
+        '<div class="meta-right"><div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div></div>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:8%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:6%" /><col style="width:8%" /><col style="width:9%" />' +
+        '<col style="width:6%" /><col style="width:8%" /><col style="width:9%" />' +
+        '<col style="width:6%" /><col style="width:8%" /><col style="width:10%" />' +
+        '<col style="width:11%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="8"><div class="field-row"><span class="field-label">Item :</span>' + renderTextInput('item', state.item) + '</div></td>' +
+        '<td colspan="4"><div class="field-row"><span class="field-label">Item Code :</span>' + renderTextInput('itemCode', state.itemCode) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td colspan="8"><div class="field-row"><span class="field-label">Description :</span>' + renderTextInput('description', state.description) + '</div></td>' +
+        '<td colspan="4"><div class="field-row"><span class="field-label">Re-order Point :</span>' + renderTextInput('reorderPoint', state.reorderPoint) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<td colspan="12"><div class="field-row"><span class="field-label">Unit of Measurement :</span>' + renderTextInput('uom', state.uom) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr>' +
+        '<th rowspan="2">Date</th>' +
+        '<th rowspan="2">Reference</th>' +
+        '<th colspan="3"><em>Receipt</em></th>' +
+        '<th colspan="3"><em>Issue</em></th>' +
+        '<th colspan="3"><em>Balance</em></th>' +
+        '<th rowspan="2">No. of<br/>Days to<br/>Consume</th>' +
+        '<th rowspan="2" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th>Qty.</th><th>Unit Cost</th><th>Total Cost</th>' +
+        '<th>Qty.</th><th>Unit Cost</th><th>Total Cost</th>' +
+        '<th>Qty.</th><th>Unit Cost</th><th>Total Cost</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix58 = {
+    id: 'appendix58',
+    appendix: 'Appendix 58',
+    title: 'Stock Card',
+    category: 'Inventory',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      date: '',
+      reference: '',
+      recQty: '',
+      issQty: '',
+      issOffice: '',
+      balQty: '',
+      daysToConsume: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        item: '',
+        description: '',
+        uom: '',
+        stockNo: '',
+        reorderPoint: '',
+        items: makeRows(18, appendix58.rowFactory),
+      };
+    },
+    recalculate(state) {
+      let runningQty = 0;
+      let hasMovement = false;
+
+      state.items.forEach((row, idx) => {
+        const rQty = parseNum(row.recQty);
+        const iQty = parseNum(row.issQty);
+        if (rQty !== null || iQty !== null) {
+          hasMovement = true;
+          runningQty = runningQty + (rQty || 0) - (iQty || 0);
+          row.balQty = formatQty(runningQty);
+        } else if (idx === 0 && parseNum(row.balQty) !== null) {
+          hasMovement = true;
+          runningQty = parseNum(row.balQty) || 0;
+        } else if (hasMovement && !row.date && !row.reference) {
+          row.balQty = '';
+        }
+      });
+
+      if (!hasMovement) return null;
+      const rop = parseNum(state.reorderPoint);
+      if (rop !== null && runningQty <= rop) {
+        return {
+          type: 'warn',
+          text: 'Stock Alert: Balance (' + formatQty(runningQty) + ') is at or below Re-order Point (' + formatQty(rop) + ').',
+        };
+      }
+      return { type: 'info', text: 'Current Stock Balance: ' + formatQty(runningQty) };
+    },
+    render(state) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.date', row.date, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.reference', row.reference) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.recQty', row.recQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.issQty', row.issQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.issOffice', row.issOffice) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balQty', row.balQty, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.daysToConsume', row.daysToConsume, { className: 'center' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 58</div>' +
+        '<div class="coa-title">STOCK CARD</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left"><div class="field-row"><span class="field-label"><strong>Entity Name:</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div></div>' +
+        '<div class="meta-right"><div class="field-row"><span class="field-label"><strong>Fund Cluster:</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div></div>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:11%" />' +
+        '<col style="width:14%" />' +
+        '<col style="width:10%" />' +
+        '<col style="width:10%" />' +
+        '<col style="width:27%" />' +
+        '<col style="width:12%" />' +
+        '<col style="width:16%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="5"><div class="field-row"><span class="field-label">Item :</span>' + renderTextInput('item', state.item) + '</div></td>' +
+        '<td colspan="2"><div class="field-row"><span class="field-label">Stock No. :</span>' + renderTextInput('stockNo', state.stockNo) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td colspan="5"><div class="field-row"><span class="field-label">Description :</span>' + renderTextInput('description', state.description) + '</div></td>' +
+        '<td colspan="2"><div class="field-row"><span class="field-label">Re-order Point :</span>' + renderTextInput('reorderPoint', state.reorderPoint) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<td colspan="7"><div class="field-row"><span class="field-label">Unit of Measurement :</span>' + renderTextInput('uom', state.uom) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr>' +
+        '<th rowspan="2">Date</th>' +
+        '<th rowspan="2">Reference</th>' +
+        '<th><em>Receipt</em></th>' +
+        '<th colspan="2"><em>Issue</em></th>' +
+        '<th><em>Balance</em></th>' +
+        '<th rowspan="2">No. of Days to<br/>Consume</th>' +
+        '<th rowspan="2" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th>Qty.</th>' +
+        '<th>Qty.</th>' +
+        '<th>Office</th>' +
+        '<th>Qty.</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix44 = {
+    id: 'appendix44',
+    appendix: 'Appendix 44',
+    title: 'Liquidation Report',
+    category: 'Disbursement',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({ particulars: '', amount: '' }),
+    createInitialState(defaults) {
+      return {
+        periodCovered: '',
+        serialNo: '',
+        date: '',
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        rcc: '',
+        items: makeRows(14, appendix44.rowFactory),
+        totalSpent: '',
+        dvNo: '',
+        dvDate: '',
+        cashAdvanceAmount: '',
+        orNo: '',
+        orDate: '',
+        refundedAmount: '',
+        toBeReimbursed: '',
+        claimantName: '',
+        claimantDate: '',
+        supervisorName: '',
+        supervisorDate: '',
+        accountantName: '',
+        jevNo: '',
+        accountantDate: '',
+      };
+    },
+    recalculate(state) {
+      let totalSpent = 0;
+      let hasItems = false;
+      state.items.forEach((row) => {
+        const amt = parseNum(row.amount);
+        if (amt !== null) {
+          totalSpent += amt;
+          hasItems = true;
+        }
+      });
+
+      const ca = parseNum(state.cashAdvanceAmount);
+      const ref = parseNum(state.refundedAmount);
+      state.totalSpent = hasItems ? formatMoney(totalSpent) : '';
+
+      if (hasItems || ca !== null || ref !== null) {
+        const net = totalSpent - (ca || 0) + (ref || 0);
+        if (net > 0) {
+          state.toBeReimbursed = formatMoney(net);
+          return {
+            type: 'info',
+            text: 'Total Spent: ₱' + formatMoney(totalSpent) + ' | Amount to be Reimbursed: ₱' + formatMoney(net),
+          };
+        } else if (net < 0) {
+          state.toBeReimbursed = '0.00';
+          return {
+            type: 'warn',
+            text: 'Total Spent: ₱' + formatMoney(totalSpent) + ' | Unliquidated Balance to Refund: ₱' + formatMoney(Math.abs(net)),
+          };
+        } else {
+          state.toBeReimbursed = '0.00';
+          return { type: 'ok', text: 'Liquidation Balanced (₱0.00 remaining).' };
+        }
+      }
+      state.toBeReimbursed = '';
+      return null;
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td colspan="2">' + renderTextarea('items.' + idx + '.particulars', row.particulars) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.amount', row.amount, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 44</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:33%" />' +
+        '<col style="width:34%" />' +
+        '<col style="width:33%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="2" class="cell-pad" style="text-align:center;">' +
+        '<div class="coa-title" style="margin-bottom:4px;">LIQUIDATION REPORT</div>' +
+        '<div class="field-row" style="justify-content:center;max-width:300px;margin:0 auto;">' +
+        '<span class="field-label">Period Covered</span>' +
+        renderTextInput('periodCovered', state.periodCovered, { className: 'line-input center' }) +
+        '</div>' +
+        '</td>' +
+        '<td class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Serial No.:</span>' + renderTextInput('serialNo', state.serialNo, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Date:</span>' + renderTextInput('date', state.date, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>Entity Name :</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="cell-pad top" style="text-align:center;">' +
+        '<div>Responsibility Center Code:</div>' +
+        renderTextInput('rcc', state.rcc, { className: 'line-input center' }) +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th colspan="2" style="padding:5px;">PARTICULARS</th>' +
+        '<th style="padding:5px;">AMOUNT</th>' +
+        '<th class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        rowsHtml +
+        '<tr class="section-heavy-top">' +
+        '<td colspan="2" class="cell-pad" style="padding-left:28px !important;">TOTAL AMOUNT SPENT</td>' +
+        '<td class="cell-pad">' + renderTextInput('totalSpent', state.totalSpent, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td colspan="2" class="cell-pad">' +
+        '<div class="field-row" style="padding-left:24px;">' +
+        '<span class="field-label">AMOUNT OF CASH ADVANCE PER DV NO.</span>' +
+        '<span style="width:70px;">' + renderTextInput('dvNo', state.dvNo, { className: 'line-input center' }) + '</span>' +
+        '<span class="field-label">DTD.</span>' +
+        '<span style="width:76px;">' + renderTextInput('dvDate', state.dvDate, { className: 'line-input center' }) + '</span>' +
+        '</div>' +
+        '</td>' +
+        '<td class="cell-pad">' + renderTextInput('cashAdvanceAmount', state.cashAdvanceAmount, { className: 'right' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td colspan="2" class="cell-pad">' +
+        '<div class="field-row">' +
+        '<span class="field-label">AMOUNT REFUNDED PER OR NO.</span>' +
+        '<span style="width:76px;">' + renderTextInput('orNo', state.orNo, { className: 'line-input center' }) + '</span>' +
+        '<span class="field-label">DTD.</span>' +
+        '<span style="width:76px;">' + renderTextInput('orDate', state.orDate, { className: 'line-input center' }) + '</span>' +
+        '</div>' +
+        '</td>' +
+        '<td class="cell-pad">' + renderTextInput('refundedAmount', state.refundedAmount, { className: 'right' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<td colspan="2" class="cell-pad">AMOUNT TO BE REIMBURSED</td>' +
+        '<td class="cell-pad">' + renderTextInput('toBeReimbursed', state.toBeReimbursed, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad top">' +
+        '<div><strong>[A]</strong> Certified: Correctness of the above data</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('claimantName', state.claimantName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name<br/>Claimant</div>' +
+        '</div>' +
+        '<div class="field-row" style="margin-top:8px;"><span class="field-label">Date:</span>' + renderTextInput('claimantDate', state.claimantDate, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="cell-pad top">' +
+        '<div><strong>[B]</strong> Certified: Purpose of travel / cash advance duly accomplished</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('supervisorName', state.supervisorName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name<br/>Immediate Supervisor</div>' +
+        '</div>' +
+        '<div class="field-row" style="margin-top:8px;"><span class="field-label">Date:</span>' + renderTextInput('supervisorDate', state.supervisorDate, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="cell-pad top">' +
+        '<div><strong>[C]</strong> Certified: Supporting documents complete and proper</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('accountantName', state.accountantName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Signature over Printed Name<br/>Head, Accounting Division Unit</div>' +
+        '</div>' +
+        '<div class="field-row" style="margin-top:4px;"><span class="field-label">JEV No.:</span>' + renderTextInput('jevNo', state.jevNo, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Date:</span>' + renderTextInput('accountantDate', state.accountantDate, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix5 = {
+    id: 'appendix5',
+    appendix: 'Appendix 5',
+    title: 'General Ledger',
+    category: 'Accounting Ledgers',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      date: '',
+      particulars: '',
+      ref: '',
+      debit: '',
+      credit: '',
+      balance: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        accountTitle: '',
+        uacsCode: '',
+        items: makeRows(22, appendix5.rowFactory),
+        totalDebit: '',
+        totalCredit: '',
+        endingBalance: '',
+      };
+    },
+    recalculate(state) {
+      let runningBal = 0;
+      let totalDebit = 0;
+      let totalCredit = 0;
+      let hasData = false;
+
+      state.items.forEach((row, idx) => {
+        const dr = parseNum(row.debit);
+        const cr = parseNum(row.credit);
+        if (dr !== null || cr !== null) {
+          hasData = true;
+          totalDebit += dr || 0;
+          totalCredit += cr || 0;
+          runningBal = runningBal + (dr || 0) - (cr || 0);
+          row.balance = formatMoney(runningBal);
+        } else if (idx === 0 && parseNum(row.balance) !== null) {
+          hasData = true;
+          runningBal = parseNum(row.balance) || 0;
+        } else if (hasData && !row.date && !row.particulars && !row.ref) {
+          row.balance = '';
+        }
+      });
+
+      state.totalDebit = hasData ? formatMoney(totalDebit) : '';
+      state.totalCredit = hasData ? formatMoney(totalCredit) : '';
+      state.endingBalance = hasData ? formatMoney(runningBal) : '';
+
+      return hasData
+        ? { type: 'info', text: 'Totals — Debit: ₱' + formatMoney(totalDebit) + ' | Credit: ₱' + formatMoney(totalCredit) + ' | Ending Balance: ₱' + formatMoney(runningBal) }
+        : null;
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.date', row.date, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.particulars', row.particulars) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.ref', row.ref, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.debit', row.debit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.credit', row.credit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balance', row.balance, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 5</div>' +
+        '<div class="coa-title">GENERAL LEDGER</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left">' +
+        '<div class="field-row"><span class="field-label"><strong>Entity Name:</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Account Title:</strong></span>' + renderTextInput('accountTitle', state.accountTitle, { className: 'line-input' }) + '</div>' +
+        '</div>' +
+        '<div class="meta-right">' +
+        '<div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>UACS Object Code:</strong></span>' + renderTextInput('uacsCode', state.uacsCode, { className: 'line-input' }) + '</div>' +
+        '</div>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:12%" />' +
+        '<col style="width:36%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:13%" />' +
+        '<col style="width:14%" />' +
+        '<col style="width:14%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<thead>' +
+        '<tr>' +
+        '<th rowspan="2">Date</th>' +
+        '<th rowspan="2">Particulars</th>' +
+        '<th rowspan="2">Ref.</th>' +
+        '<th colspan="3">Amount</th>' +
+        '<th rowspan="2" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th>Debit</th>' +
+        '<th>Credit</th>' +
+        '<th>Balance</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '<tfoot>' +
+        '<tr class="section-heavy-top">' +
+        '<td></td>' +
+        '<td class="center"><strong>Totals</strong></td>' +
+        '<td></td>' +
+        '<td>' + renderTextInput('totalDebit', state.totalDebit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td>' + renderTextInput('totalCredit', state.totalCredit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td>' + renderTextInput('endingBalance', state.endingBalance, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tfoot>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix36 = {
+    id: 'appendix36',
+    appendix: 'Appendix 36',
+    title: 'Journal Entry Voucher',
+    category: 'Vouchers',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      rc: '',
+      accountsExplanation: '',
+      uacsCode: '',
+      debit: '',
+      credit: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        jevNo: '',
+        date: '',
+        items: makeRows(18, appendix36.rowFactory),
+        totalDebit: '',
+        totalCredit: '',
+        preparedBy: '',
+        certifiedBy: '',
+      };
+    },
+    recalculate(state) {
+      let totalDr = 0;
+      let totalCr = 0;
+      let hasData = false;
+      state.items.forEach((row) => {
+        const dr = parseNum(row.debit);
+        const cr = parseNum(row.credit);
+        if (dr !== null) {
+          totalDr += dr;
+          hasData = true;
+        }
+        if (cr !== null) {
+          totalCr += cr;
+          hasData = true;
+        }
+      });
+
+      state.totalDebit = hasData ? formatMoney(totalDr) : '';
+      state.totalCredit = hasData ? formatMoney(totalCr) : '';
+
+      if (!hasData) return null;
+      const diff = Math.abs(totalDr - totalCr);
+      if (diff < 0.005) {
+        return { type: 'ok', text: 'JEV Balanced: Total Debit = Total Credit = ₱' + formatMoney(totalDr) };
+      }
+      return {
+        type: 'warn',
+        text: 'Out of Balance by ₱' + formatMoney(diff) + ' (Debit: ₱' + formatMoney(totalDr) + ' vs Credit: ₱' + formatMoney(totalCr) + ')',
+      };
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.rc', row.rc, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.accountsExplanation', row.accountsExplanation) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.uacsCode', row.uacsCode, { className: 'center' }) + '</td>' +
+            '<td class="center" style="border-right:1px solid #000;">' + (idx === 0 ? 'P' : '') + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.debit', row.debit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.credit', row.credit, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 36</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:17%" />' +
+        '<col style="width:32%" />' +
+        '<col style="width:16%" />' +
+        '<col style="width:3%" />' +
+        '<col style="width:16%" />' +
+        '<col style="width:16%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="4" rowspan="2" class="cell-pad top">' +
+        '<div class="coa-title" style="margin:2px 0 8px;">JOURNAL ENTRY VOUCHER</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Entity Name :</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="2" class="cell-pad">' +
+        '<div class="field-row"><span class="field-label"><strong>JEV No.:</strong></span>' + renderTextInput('jevNo', state.jevNo, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td colspan="2" class="cell-pad">' +
+        '<div class="field-row"><span class="field-label"><strong>Date :</strong></span>' + renderTextInput('date', state.date, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr class="section-heavy-top">' +
+        '<th rowspan="3">Responsibility<br/>Center</th>' +
+        '<th colspan="5">ACCOUNTING ENTRIES</th>' +
+        '<th rowspan="3" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr>' +
+        '<th rowspan="2">Accounts and Explanation</th>' +
+        '<th rowspan="2">UACS Object<br/>Code</th>' +
+        '<th colspan="3">Amount</th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th colspan="2">Debit</th>' +
+        '<th>Credit</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        rowsHtml +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<td colspan="2"></td>' +
+        '<td class="center"><strong>TOTAL</strong></td>' +
+        '<td></td>' +
+        '<td>' + renderTextInput('totalDebit', state.totalDebit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td>' + renderTextInput('totalCredit', state.totalCredit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div>Prepared by:</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('preparedBy', state.preparedBy, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Accounting Personnel</div>' +
+        '</div>' +
+        '</td>' +
+        '<td colspan="4" class="cell-pad top">' +
+        '<div>Certified Correct:</div>' +
+        '<div class="sig-block">' +
+        '<div class="sig-line-wrap">' + renderTextInput('certifiedBy', state.certifiedBy, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Head, Accounting Division/Unit</div>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix32 = {
+    id: 'appendix32',
+    appendix: 'Appendix 32',
+    title: 'Disbursement Voucher',
+    category: 'Vouchers',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      particulars: '',
+      rc: '',
+      mfoPap: '',
+      amount: '',
+    }),
+    accountingRowFactory: () => ({
+      accountTitle: '',
+      uacsCode: '',
+      debit: '',
+      credit: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        date: '',
+        dvNo: '',
+        modeMds: false,
+        modeCommercial: false,
+        modeAda: false,
+        modeOthers: false,
+        modeOthersText: '',
+        payee: '',
+        tinEmployeeNo: '',
+        orsBursNo: '',
+        address: '',
+        items: makeRows(5, appendix32.rowFactory),
+        amountDue: '',
+        supervisorInfo: '',
+        accountingRows: makeRows(4, appendix32.accountingRowFactory),
+        acctTotalDebit: '',
+        acctTotalCredit: '',
+        certCashAvailable: false,
+        certAda: false,
+        certDocsComplete: false,
+        cPrintedName: '',
+        cPosition: 'Head, Accounting Unit/Authorized Representative',
+        cDate: '',
+        dPrintedName: '',
+        dPosition: 'Agency Head/Authorized Representative',
+        dDate: '',
+        checkAdaNo: '',
+        eCheckDate: '',
+        bankNameAccount: '',
+        eSigDate: '',
+        ePrintedName: '',
+        jevNo: '',
+        jevDate: '',
+        officialReceiptInfo: '',
+      };
+    },
+    recalculate(state) {
+      let amountDue = 0;
+      let hasAmt = false;
+      state.items.forEach((row) => {
+        const amt = parseNum(row.amount);
+        if (amt !== null) {
+          amountDue += amt;
+          hasAmt = true;
+        }
+      });
+      state.amountDue = hasAmt ? formatMoney(amountDue) : '';
+
+      let drTotal = 0;
+      let crTotal = 0;
+      let hasAcct = false;
+      state.accountingRows.forEach((row) => {
+        const dr = parseNum(row.debit);
+        const cr = parseNum(row.credit);
+        if (dr !== null) {
+          drTotal += dr;
+          hasAcct = true;
+        }
+        if (cr !== null) {
+          crTotal += cr;
+          hasAcct = true;
+        }
+      });
+      state.acctTotalDebit = hasAcct ? formatMoney(drTotal) : '';
+      state.acctTotalCredit = hasAcct ? formatMoney(crTotal) : '';
+
+      if (hasAcct) {
+        const diff = Math.abs(drTotal - crTotal);
+        if (diff < 0.005) {
+          return {
+            type: 'ok',
+            text: (hasAmt ? 'Amount Due: ₱' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Balanced (₱' + formatMoney(drTotal) + ')',
+          };
+        }
+        return {
+          type: 'warn',
+          text: (hasAmt ? 'Amount Due: ₱' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Out of Balance by ₱' + formatMoney(diff),
+        };
+      }
+      return hasAmt ? { type: 'info', text: 'Amount Due: ₱' + formatMoney(amountDue) } : null;
+    },
+    render(state, autoCalc) {
+      const itemsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td colspan="3">' + renderTextarea('items.' + idx + '.particulars', row.particulars) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.rc', row.rc, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.mfoPap', row.mfoPap, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.amount', row.amount, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      const acctRowsHtml = state.accountingRows
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td colspan="3">' + renderTextInput('accountingRows.' + idx + '.accountTitle', row.accountTitle) + '</td>' +
+            '<td>' + renderTextInput('accountingRows.' + idx + '.uacsCode', row.uacsCode, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('accountingRows.' + idx + '.debit', row.debit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('accountingRows.' + idx + '.credit', row.credit, { className: 'right' }) + '</td>' +
+            renderRowDelete('accountingRows', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form compact-form">' +
+        '<div class="coa-appendix-tag">Appendix 32</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:12%" />' +
+        '<col style="width:22%" />' +
+        '<col style="width:18%" />' +
+        '<col style="width:16%" />' +
+        '<col style="width:14%" />' +
+        '<col style="width:18%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr>' +
+        '<td colspan="5" rowspan="2" class="cell-pad" style="text-align:center;">' +
+        '<div class="coa-subtitle-center">' + renderTextInput('entityName', state.entityName, { className: 'center bold', placeholder: 'Entity Name' }) + '</div>' +
+        '<div class="coa-title" style="margin:2px 0;">DISBURSEMENT VOUCHER</div>' +
+        '</td>' +
+        '<td class="cell-pad"><div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td class="cell-pad">' +
+        '<div class="field-row"><span class="field-label"><strong>Date :</strong></span>' + renderTextInput('date', state.date) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>DV No. :</strong></span>' + renderTextInput('dvNo', state.dvNo) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top">' +
+        '<td class="cell-pad"><strong>Mode of<br/>Payment</strong></td>' +
+        '<td colspan="5" class="cell-pad">' +
+        '<div class="check-group">' +
+        renderCheckbox('modeMds', state.modeMds, 'MDS Check') +
+        renderCheckbox('modeCommercial', state.modeCommercial, 'Commercial Check') +
+        renderCheckbox('modeAda', state.modeAda, 'ADA') +
+        '<span style="display:inline-flex;align-items:center;gap:5px;">' +
+        renderCheckbox('modeOthers', state.modeOthers, 'Others (Please specify)') +
+        '<span style="width:120px;">' + renderTextInput('modeOthersText', state.modeOthersText, { className: 'line-input' }) + '</span>' +
+        '</span>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<td class="cell-pad"><strong>Payee</strong></td>' +
+        '<td colspan="2" class="cell-pad">' + renderTextInput('payee', state.payee, { className: 'bold' }) + '</td>' +
+        '<td colspan="2" class="cell-pad top"><div><strong>TIN/Employee No.:</strong></div>' + renderTextInput('tinEmployeeNo', state.tinEmployeeNo) + '</td>' +
+        '<td class="cell-pad top"><div><strong>ORS/BURS No.:</strong></div>' + renderTextInput('orsBursNo', state.orsBursNo) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<td class="cell-pad"><strong>Address</strong></td>' +
+        '<td colspan="5" class="cell-pad">' + renderTextInput('address', state.address) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<th colspan="3">Particulars</th>' +
+        '<th>Responsibility<br/>Center</th>' +
+        '<th>MFO/PAP</th>' +
+        '<th>Amount</th>' +
+        '<th class="row-action-col no-print"></th>' +
+        '</tr>' +
+        itemsHtml +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<td colspan="3" class="center"><strong>Amount Due</strong></td>' +
+        '<td></td><td></td>' +
+        '<td>' + renderTextInput('amountDue', state.amountDue, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="6" class="cell-pad">' +
+        '<div><strong>A.</strong> Certified: Expenses/Cash Advance necessary, lawful and incurred under my direct supervision.</div>' +
+        '<div class="sig-block" style="padding-bottom:2px;">' +
+        '<div class="sig-line-wrap" style="width:65%;margin-top:18px;">' + renderTextInput('supervisorInfo', state.supervisorInfo, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Printed Name, Designation and Signature of Supervisor</div>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="section-heavy-top">' +
+        '<td colspan="6" class="cell-pad">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span><strong>B.</strong> Accounting Entry:</span>' +
+        '<span class="no-print" style="display:inline-flex;gap:6px;">' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-add-table="accountingRows">+ Accounting Row</button>' +
+        '</span>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr>' +
+        '<th colspan="3">Account Title</th>' +
+        '<th>UACS Code</th>' +
+        '<th>Debit</th>' +
+        '<th>Credit</th>' +
+        '<th class="row-action-col no-print"></th>' +
+        '</tr>' +
+        acctRowsHtml +
+        '<tr class="section-heavy-bottom">' +
+        '<td colspan="4" class="right"><strong>Totals (Box B)</strong></td>' +
+        '<td>' + renderTextInput('acctTotalDebit', state.acctTotalDebit, { className: 'right bold computed-field', readonly: true }) + '</td>' +
+        '<td>' + renderTextInput('acctTotalCredit', state.acctTotalCredit, { className: 'right bold computed-field', readonly: true }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div><strong>C. Certified:</strong></div>' +
+        '<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">' +
+        renderCheckbox('certCashAvailable', state.certCashAvailable, 'Cash available') +
+        renderCheckbox('certAda', state.certAda, 'Subject to Authority to Debit Account (when applicable)') +
+        renderCheckbox('certDocsComplete', state.certDocsComplete, 'Supporting documents complete and amount claimed proper') +
+        '</div>' +
+        '</td>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div><strong>D. Approved for Payment</strong></div>' +
+        '<div style="height:46px;"></div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="center">Signature</td>' +
+        '<td colspan="2" style="height:26px;"></td>' +
+        '<td class="center">Signature</td>' +
+        '<td colspan="2" style="height:26px;"></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="center">Printed<br/>Name</td>' +
+        '<td colspan="2">' + renderTextInput('cPrintedName', state.cPrintedName, { className: 'center bold' }) + '</td>' +
+        '<td class="center">Printed<br/>Name</td>' +
+        '<td colspan="2">' + renderTextInput('dPrintedName', state.dPrintedName, { className: 'center bold' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="center">Position</td>' +
+        '<td colspan="2">' + renderTextInput('cPosition', state.cPosition, { className: 'center' }) + '</td>' +
+        '<td class="center">Position</td>' +
+        '<td colspan="2">' + renderTextInput('dPosition', state.dPosition, { className: 'center' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break section-heavy-bottom">' +
+        '<td class="center">Date</td>' +
+        '<td colspan="2">' + renderTextInput('cDate', state.cDate, { className: 'center' }) + '</td>' +
+        '<td class="center">Date</td>' +
+        '<td colspan="2">' + renderTextInput('dDate', state.dDate, { className: 'center' }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="5" class="cell-pad"><strong>E. Receipt of Payment</strong></td>' +
+        '<td class="cell-pad"><div class="field-row"><span class="field-label"><strong>JEV No.</strong></span>' + renderTextInput('jevNo', state.jevNo) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad">Check/<br/>ADA No. :</td>' +
+        '<td>' + renderTextInput('checkAdaNo', state.checkAdaNo) + '</td>' +
+        '<td><div class="field-row"><span class="field-label">Date :</span>' + renderTextInput('eCheckDate', state.eCheckDate) + '</div></td>' +
+        '<td colspan="2" class="top"><div style="font-size:8.5pt;">Bank Name &amp; Account Number:</div>' + renderTextInput('bankNameAccount', state.bankNameAccount) + '</td>' +
+        '<td rowspan="2" class="top"><div class="field-row"><span class="field-label">Date</span>' + renderTextInput('jevDate', state.jevDate) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td class="cell-pad">Signature :</td>' +
+        '<td></td>' +
+        '<td><div class="field-row"><span class="field-label">Date :</span>' + renderTextInput('eSigDate', state.eSigDate) + '</div></td>' +
+        '<td colspan="2"><div class="field-row"><span class="field-label">Printed Name:</span>' + renderTextInput('ePrintedName', state.ePrintedName) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="6" class="cell-pad"><div class="field-row"><span class="field-label">Official Receipt No. &amp; Date/Other Documents</span>' + renderTextInput('officialReceiptInfo', state.officialReceiptInfo) + '</div></td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  const appendix6 = {
+    id: 'appendix6',
+    appendix: 'Appendix 6',
+    title: 'Subsidiary Ledger',
+    category: 'Accounting Ledgers',
+    defaultPaper: 'A4',
+    defaultOrientation: 'portrait',
+    rowFactory: () => ({
+      date: '',
+      particulars: '',
+      ref: '',
+      debit: '',
+      credit: '',
+      balance: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        accountOf: '',
+        officeAddress: '',
+        contactPerson: '',
+        contactInfo: '',
+        glCode: '',
+        slCode: '',
+        items: makeRows(20, appendix6.rowFactory),
+        totalDebit: '',
+        totalCredit: '',
+        endingBalance: '',
+      };
+    },
+    recalculate(state) {
+      let runningBal = 0;
+      let totalDebit = 0;
+      let totalCredit = 0;
+      let hasData = false;
+
+      state.items.forEach((row, idx) => {
+        const dr = parseNum(row.debit);
+        const cr = parseNum(row.credit);
+        if (dr !== null || cr !== null) {
+          hasData = true;
+          totalDebit += dr || 0;
+          totalCredit += cr || 0;
+          runningBal = runningBal + (dr || 0) - (cr || 0);
+          row.balance = formatMoney(runningBal);
+        } else if (idx === 0 && parseNum(row.balance) !== null) {
+          hasData = true;
+          runningBal = parseNum(row.balance) || 0;
+        } else if (hasData && !row.date && !row.particulars && !row.ref) {
+          row.balance = '';
+        }
+      });
+
+      state.totalDebit = hasData ? formatMoney(totalDebit) : '';
+      state.totalCredit = hasData ? formatMoney(totalCredit) : '';
+      state.endingBalance = hasData ? formatMoney(runningBal) : '';
+
+      return hasData
+        ? { type: 'info', text: 'Totals — Debit: ₱' + formatMoney(totalDebit) + ' | Credit: ₱' + formatMoney(totalCredit) + ' | Ending Balance: ₱' + formatMoney(runningBal) }
+        : null;
+    },
+    render(state, autoCalc) {
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.date', row.date, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.particulars', row.particulars) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.ref', row.ref, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.debit', row.debit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.credit', row.credit, { className: 'right' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.balance', row.balance, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form">' +
+        '<div class="coa-appendix-tag">Appendix 6</div>' +
+        '<div class="coa-title">SUBSIDIARY LEDGER</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left"><div class="field-row"><span class="field-label"><strong>Entity Name :</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div></div>' +
+        '<div class="meta-right"><div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input' }) + '</div></div>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:12%" />' +
+        '<col style="width:36%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:13%" />' +
+        '<col style="width:14%" />' +
+        '<col style="width:14%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<tbody>' +
+        '<tr class="section-heavy-bottom">' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label">Account of:</span>' + renderTextInput('accountOf', state.accountOf, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Office/Address:</span>' + renderTextInput('officeAddress', state.officeAddress, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Contact Person:</span>' + renderTextInput('contactPerson', state.contactPerson, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">Contact Number/Email Address:</span>' + renderTextInput('contactInfo', state.contactInfo, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="3" class="cell-pad top">' +
+        '<div style="text-align:center;font-weight:700;margin-bottom:4px;">Account Code</div>' +
+        '<div class="field-row"><span class="field-label"><strong>GL</strong></span>' + renderTextInput('glCode', state.glCode, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>SL</strong></span>' + renderTextInput('slCode', state.slCode, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '<thead>' +
+        '<tr>' +
+        '<th rowspan="2">Date</th>' +
+        '<th rowspan="2">Particulars</th>' +
+        '<th rowspan="2">Ref.</th>' +
+        '<th colspan="3">Amount</th>' +
+        '<th rowspan="2" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th>Debit</th>' +
+        '<th>Credit</th>' +
+        '<th>Balance</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+        '<tfoot>' +
+        '<tr class="section-heavy-top">' +
+        '<td></td>' +
+        '<td class="center"><strong>Totals</strong></td>' +
+        '<td></td>' +
+        '<td>' + renderTextInput('totalDebit', state.totalDebit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td>' + renderTextInput('totalCredit', state.totalCredit, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td>' + renderTextInput('endingBalance', state.endingBalance, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tfoot>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
+  global.GAM_FORMS = [
+    appendix61,
+    appendix60,
+    appendix32,
+    appendix36,
+    appendix44,
+    appendix5,
+    appendix6,
+    appendix57,
+    appendix58,
+  ];
+})(window);
+
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  const SAMPLE_DATA = {
+    appendix61: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      supplier: 'Emcorrect, Inc.',
+      address: 'Cagayan de Oro City, Misamis Oriental',
+      tin: '004-812-390-000',
+      poNo: '26-05-220',
+      date: '05/28/2026',
+      modeOfProcurement: 'Small Value Procurement',
+      placeOfDelivery: 'Supply & Property Unit, Main Building',
+      dateOfDelivery: '06/10/2026',
+      deliveryTerm: '15 Calendar Days upon receipt of PO',
+      paymentTerm: 'Check upon full delivery & inspection',
+      items: [
+        { stockProperty: 'EQ-2026-014', unit: 'unit', description: 'Refrigerator Inverter, 12 cu.ft., Two-Door No-Frost, Energy Efficient (Ref: Ck#1007 / DV 26-06-0793)', quantity: '1', unitCost: '41200', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+        { stockProperty: '', unit: '', description: '', quantity: '', unitCost: '', amount: '' },
+      ],
+      wordsManual: false,
+      supplierName: 'EMCORRECT, INC. REPRESENTATIVE',
+      supplierDate: '05/29/2026',
+      officialName: 'ENGR. ROBERTO L. MENDOZA',
+      officialDesignation: 'Regional Executive Director',
+      fundCluster: 'MDS Current',
+      fundsAvailable: '₱41,200.00',
+      accountantName: 'ELENA R. VILLANUEVA, CPA',
+      orsBursNo: '2026-06-0652',
+      orsBursDate: '06/08/2026',
+      orsBursAmount: '41,200.00',
+    },
+
+    appendix60: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      officeSection: 'Motorpool & General Services Section',
+      prNo: '26-04-089',
+      rcc: '10-001-03',
+      date: '04/12/2026',
+      items: [
+        { stockNo: 'SP-0101', unit: 'set', description: 'Engine Overhaul Gasket Set (Diesel Utility Vehicle)', quantity: '2', unitCost: '4500', totalCost: '' },
+        { stockNo: 'SP-0104', unit: 'pc', description: 'Fuel Injector Nozzle Assembly', quantity: '4', unitCost: '1850', totalCost: '' },
+        { stockNo: 'SP-0109', unit: 'pc', description: 'Heavy Duty Timing Belt & Tensioner Kit', quantity: '1', unitCost: '3700', totalCost: '' },
+        { stockNo: '', unit: '', description: '', quantity: '', unitCost: '', totalCost: '' },
+        { stockNo: '', unit: '', description: '', quantity: '', unitCost: '', totalCost: '' },
+        { stockNo: '', unit: '', description: '', quantity: '', unitCost: '', totalCost: '' },
+        { stockNo: '', unit: '', description: '', quantity: '', unitCost: '', totalCost: '' },
+        { stockNo: '', unit: '', description: '', quantity: '', unitCost: '', totalCost: '' },
+      ],
+      purpose: 'Replacement engine parts for preventive maintenance and repair of service vehicle assigned to field monitoring (PO#26-04-151 / SK Auto Parts Trading / Ck#1013).',
+      reqName: 'CARLOS A. REYES',
+      reqDesignation: 'Administrative Officer IV',
+      appName: 'ENGR. ROBERTO L. MENDOZA',
+      appDesignation: 'Regional Executive Director',
+    },
+
+    appendix32: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      date: '06/05/2026',
+      dvNo: '26-06-0782',
+      modeMds: true,
+      modeCommercial: false,
+      modeAda: false,
+      modeOthers: false,
+      modeOthersText: '',
+      payee: 'Suarez Sister Metal Arts',
+      tinEmployeeNo: '189-442-110-000',
+      orsBursNo: '2026-06-0644',
+      address: 'Cebu City / Regional Delivery',
+      items: [
+        { particulars: 'Payment for PO#26-05-265A — Service Rings for Retirees (CY 2026 Loyalty & Retirement Awardees)', rc: '10-001-01', mfoPap: '310100100001000', amount: '91000' },
+        { particulars: '', rc: '', mfoPap: '', amount: '' },
+        { particulars: '', rc: '', mfoPap: '', amount: '' },
+      ],
+      supervisorInfo: 'CARLOS A. REYES — Administrative Officer IV',
+      accountingRows: [
+        { accountTitle: 'Other Supplies and Materials Expenses', uacsCode: '50203990-00', debit: '91000', credit: '' },
+        { accountTitle: 'Cash - Modified Disbursement System (MDS), Regular', uacsCode: '10104040-00', debit: '', credit: '91000' },
+        { accountTitle: '', uacsCode: '', debit: '', credit: '' },
+      ],
+      certCashAvailable: true,
+      certAda: false,
+      certDocsComplete: true,
+      cPrintedName: 'ELENA R. VILLANUEVA, CPA',
+      cPosition: 'Head, Accounting Unit/Authorized Representative',
+      cDate: '06/05/2026',
+      dPrintedName: 'ENGR. ROBERTO L. MENDOZA',
+      dPosition: 'Agency Head/Authorized Representative',
+      dDate: '06/05/2026',
+      checkAdaNo: '1004',
+      eCheckDate: '06/05/2026',
+      bankNameAccount: 'LBP / 2452-9000-00',
+      eSigDate: '06/05/2026',
+      ePrintedName: 'Suarez Sister Metal Arts',
+      jevNo: '2026-06-0412',
+      jevDate: '06/05/2026',
+      officialReceiptInfo: 'OR No. 45821 dtd 06/05/2026; IAR & Inspection Report attached',
+    },
+
+    appendix36: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      jevNo: '2026-06-0418',
+      date: '06/13/2026',
+      items: [
+        { rc: '10-001-02', accountsExplanation: 'Other Supplies and Materials Expenses (PO#26-03-102 Bora bora Resort Catering Services)', uacsCode: '50203990-00', debit: '104400', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Other Maintenance and Operating Expenses (PO#26-05-220 Emcorrect, Inc. Refrigerator Inverter)', uacsCode: '50207020-00', debit: '41200', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Advances for Operating Expenses (Jake Yacapin - Farm Tractor Operator, Soybean Project)', uacsCode: '19901010-00', debit: '13500', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Checks #1005-#1007)', uacsCode: '10104040-00', debit: '', credit: '159100' },
+        { rc: '', accountsExplanation: '', uacsCode: '', debit: '', credit: '' },
+        { rc: '', accountsExplanation: '', uacsCode: '', debit: '', credit: '' },
+        { rc: '', accountsExplanation: '', uacsCode: '', debit: '', credit: '' },
+        { rc: '', accountsExplanation: '', uacsCode: '', debit: '', credit: '' },
+      ],
+      preparedBy: 'ANA LIZA M. CRUZ',
+      certifiedBy: 'ELENA R. VILLANUEVA, CPA',
+    },
+
+    appendix44: {
+      periodCovered: 'May 16 - June 20, 2026',
+      serialNo: 'LR-2026-06-019',
+      date: '06/25/2026',
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      rcc: '10-001-04',
+      items: [
+        { particulars: 'Salary of Project Staff for May 16-31, 2026 (Check #1001 / DV 26-06-0765)', amount: '9900' },
+        { particulars: 'Payment for Farm Tractor Operator for Soybean Project (Check #1005 / DV 26-06-0778)', amount: '13500' },
+        { particulars: 'Establishment of Solar Panel Mounting Structure (Check #1010 / DV 26-06-0816)', amount: '27600' },
+        { particulars: 'Salary of Project Staff for June 1-15, 2026 (Check #1015 / DV 26-06-0864)', amount: '10600' },
+        { particulars: '', amount: '' },
+        { particulars: '', amount: '' },
+        { particulars: '', amount: '' },
+        { particulars: '', amount: '' },
+      ],
+      dvNo: '26-06-0765 / 0816',
+      dvDate: '06/04/2026',
+      cashAdvanceAmount: '61600',
+      orNo: '',
+      orDate: '',
+      refundedAmount: '0',
+      claimantName: 'JAKE YACAPIN',
+      claimantDate: '06/25/2026',
+      supervisorName: 'CARLOS A. REYES',
+      supervisorDate: '06/25/2026',
+      accountantName: 'ELENA R. VILLANUEVA, CPA',
+      jevNo: '2026-06-0499',
+      accountantDate: '06/26/2026',
+    },
+
+    appendix5: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      accountTitle: 'Other Supplies and Materials Expenses',
+      uacsCode: '50203990-00',
+      items: [
+        { date: '06/05/2026', particulars: 'Suarez Sister Metal Arts — PO#26-05-265A Service Ring for Retirees', ref: 'Ck#1004', debit: '91000', credit: '', balance: '' },
+        { date: '06/13/2026', particulars: 'Bora bora Resort — PO#26-03-102 Catering Services', ref: 'Ck#1006', debit: '104400', credit: '', balance: '' },
+        { date: '06/13/2026', particulars: 'U and I Catering Services — PO#26-05-263 TESDA Visit', ref: 'Ck#1008', debit: '2000', credit: '', balance: '' },
+        { date: '06/13/2026', particulars: "U and I Catering Services — PO#26-03-107 2026 Women's Month", ref: 'Ck#1009', debit: '4300', credit: '', balance: '' },
+        { date: '06/18/2026', particulars: "U and I Catering Services — PO#26-03-106 2026 Women's Month", ref: 'Ck#1014', debit: '42800', credit: '', balance: '' },
+        { date: '', particulars: '', ref: '', debit: '', credit: '', balance: '' },
+        { date: '', particulars: '', ref: '', debit: '', credit: '', balance: '' },
+        { date: '', particulars: '', ref: '', debit: '', credit: '', balance: '' },
+      ],
+    },
+
+    appendix6: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      accountOf: 'Jake Yacapin (Special Disbursing Officer)',
+      officeAddress: 'Project Operations Division, Main Office',
+      contactPerson: 'Jake Yacapin',
+      contactInfo: 'j.yacapin@agency.gov.ph',
+      glCode: '19901010-00',
+      slCode: 'SDO-0042',
+      items: [
+        { date: '06/04/2026', particulars: 'CA, Salary of Project Staff for May 16-31, 2026', ref: 'Ck#1001', debit: '9900', credit: '', balance: '' },
+        { date: '06/04/2026', particulars: 'CA, Salary of JO Staff for May 16-31, 2026', ref: 'Ck#1002', debit: '16800', credit: '', balance: '' },
+        { date: '06/05/2026', particulars: 'CA, Payroll for Student Prizes', ref: 'Ck#1003', debit: '12800', credit: '', balance: '' },
+        { date: '06/13/2026', particulars: 'CA, Payment for Farm Tractor Operator (Soybean Project)', ref: 'Ck#1005', debit: '13500', credit: '', balance: '' },
+        { date: '06/18/2026', particulars: 'CA, Establishment of solar panel mounting structure', ref: 'Ck#1010', debit: '27600', credit: '', balance: '' },
+        { date: '06/20/2026', particulars: 'CA, Salary of Project Staff for June 1-15, 2026', ref: 'Ck#1015', debit: '10600', credit: '', balance: '' },
+        { date: '06/20/2026', particulars: 'CA, Labor and wages of Student Assistant', ref: 'Ck#1016', debit: '3900', credit: '', balance: '' },
+        { date: '06/20/2026', particulars: 'CA, Salary of JO Staff for June 1-15, 2026', ref: 'Ck#1017', debit: '5400', credit: '', balance: '' },
+        { date: '06/25/2026', particulars: 'Liquidation Report LR-2026-06-019 (Partial Liquidation)', ref: 'JEV-0499', debit: '', credit: '61600', balance: '' },
+        { date: '', particulars: '', ref: '', debit: '', credit: '', balance: '' },
+      ],
+    },
+
+    appendix57: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      item: 'Diesel Engine Oil & Maintenance Kit',
+      description: 'Engine Parts & Preventive Maintenance Consumables (PO#26-04-151 / SK Auto Parts Trading)',
+      uom: 'Set',
+      itemCode: '50213060-01',
+      reorderPoint: '3',
+      items: [
+        { date: '06/01/2026', reference: 'Bal. Fwd', recQty: '', recUnitCost: '', recTotalCost: '', issQty: '', issUnitCost: '', issTotalCost: '', balQty: '4', balUnitCost: '3350', balTotalCost: '13400', daysToConsume: '' },
+        { date: '06/18/2026', reference: 'PO#26-04-151 (Ck#1013)', recQty: '6', recUnitCost: '3350', recTotalCost: '', issQty: '', issUnitCost: '', issTotalCost: '', balQty: '', balUnitCost: '', balTotalCost: '', daysToConsume: '60' },
+        { date: '06/22/2026', reference: 'RIS-26-061', recQty: '', recUnitCost: '', recTotalCost: '', issQty: '5', issUnitCost: '', issTotalCost: '', balQty: '', balUnitCost: '', balTotalCost: '', daysToConsume: '30' },
+        { date: '', reference: '', recQty: '', recUnitCost: '', recTotalCost: '', issQty: '', issUnitCost: '', issTotalCost: '', balQty: '', balUnitCost: '', balTotalCost: '', daysToConsume: '' },
+        { date: '', reference: '', recQty: '', recUnitCost: '', recTotalCost: '', issQty: '', issUnitCost: '', issTotalCost: '', balQty: '', balUnitCost: '', balTotalCost: '', daysToConsume: '' },
+      ],
+    },
+
+    appendix58: {
+      entityName: 'Department of Agriculture - Regional Field Office',
+      fundCluster: 'MDS Current',
+      item: 'Service Ring for Retirees',
+      description: '14K Gold-Plated Official Agency Service Ring (PO#26-05-265A / Suarez Sister Metal Arts)',
+      uom: 'Piece',
+      stockNo: '50203990-SR',
+      reorderPoint: '5',
+      items: [
+        { date: '06/05/2026', reference: 'PO#26-05-265A (Ck#1004)', recQty: '20', issQty: '', issOffice: '', balQty: '', daysToConsume: '180' },
+        { date: '06/10/2026', reference: 'RIS-26-055', recQty: '', issQty: '12', issOffice: 'HRMD / Retirees Awarding', balQty: '', daysToConsume: '90' },
+        { date: '06/24/2026', reference: 'RIS-26-064', recQty: '', issQty: '4', issOffice: 'HRMD / Batch 2', balQty: '', daysToConsume: '30' },
+        { date: '', reference: '', recQty: '', issQty: '', issOffice: '', balQty: '', daysToConsume: '' },
+        { date: '', reference: '', recQty: '', issQty: '', issOffice: '', balQty: '', daysToConsume: '' },
+      ],
+    },
+  };
+
+  global.GAM_SAMPLE_DATA = SAMPLE_DATA;
+})(window);
+
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY_STATES = 'gam_forms_states_v1';
+  const STORAGE_KEY_DRAFTS = 'gam_forms_drafts_v1';
+  const STORAGE_KEY_DEFAULTS = 'gam_forms_defaults_v1';
+  const STORAGE_KEY_ACTIVE = 'gam_forms_active_id_v1';
+  const STORAGE_KEY_LOCKED = 'gam_forms_locked_v1';
+
+  const formsList = global.GAM_FORMS || [];
+  const sampleMap = global.GAM_SAMPLE_DATA || {};
+  const { autoResizeTextarea, esc } = global.GamUtils;
+
+  const els = {
+    sidebar: document.getElementById('sidebar'),
+    formNav: document.getElementById('formNav'),
+    openSidebarBtn: document.getElementById('openSidebarBtn'),
+    closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+    toolbarAppendix: document.getElementById('toolbarAppendix'),
+    toolbarTitle: document.getElementById('toolbarTitle'),
+    saveIndicator: document.getElementById('saveIndicator'),
+    dbStatusBadge: document.getElementById('dbStatusBadge'),
+    pdfLockBadge: document.getElementById('pdfLockBadge'),
+    paperSizeSelect: document.getElementById('paperSizeSelect'),
+    orientationSelect: document.getElementById('orientationSelect'),
+    autoCalcToggle: document.getElementById('autoCalcToggle'),
+    addRowBtn: document.getElementById('addRowBtn'),
+    add5RowsBtn: document.getElementById('add5RowsBtn'),
+    loadSampleBtn: document.getElementById('loadSampleBtn'),
+    saveRecordBtn: document.getElementById('saveRecordBtn'),
+    recordsBtn: document.getElementById('recordsBtn'),
+    recordsCount: document.getElementById('recordsCount'),
+    exportJsonBtn: document.getElementById('exportJsonBtn'),
+    importJsonBtn: document.getElementById('importJsonBtn'),
+    importFileInput: document.getElementById('importFileInput'),
+    clearFormBtn: document.getElementById('clearFormBtn'),
+    unlockEditBtn: document.getElementById('unlockEditBtn'),
+    printPdfBtn: document.getElementById('printPdfBtn'),
+    statusBar: document.getElementById('statusBar'),
+    toastBanner: document.getElementById('toastBanner'),
+    paperSheet: document.getElementById('paperSheet'),
+    formContainer: document.getElementById('formContainer'),
+    dynamicPageStyle: document.getElementById('dynamic-page-style'),
+    globalEntityName: document.getElementById('globalEntityName'),
+    globalFundCluster: document.getElementById('globalFundCluster'),
+    applyDefaultsBtn: document.getElementById('applyDefaultsBtn'),
+    recordsModal: document.getElementById('recordsModal'),
+    recordsModalSub: document.getElementById('recordsModalSub'),
+    closeRecordsModalBtn: document.getElementById('closeRecordsModalBtn'),
+    recordLabelInput: document.getElementById('recordLabelInput'),
+    updateRecordBtn: document.getElementById('updateRecordBtn'),
+    saveNewRecordBtn: document.getElementById('saveNewRecordBtn'),
+    recordsSearchInput: document.getElementById('recordsSearchInput'),
+    recordsFilterSelect: document.getElementById('recordsFilterSelect'),
+    seedDbBtn: document.getElementById('seedDbBtn'),
+    recordsList: document.getElementById('recordsList'),
+  };
+
+  let appState = {
+    activeFormId: formsList[0] ? formsList[0].id : '',
+    autoCalc: true,
+    statesByForm: {},
+    defaults: { entityName: '', fundCluster: '' },
+    localDrafts: [],
+    pagePrefsByForm: {},
+    lockedByForm: {},
+    dbConnected: false,
+    dbRecords: [],
+    loadedRecordByForm: {},
+  };
+
+  function safeJsonParse(raw, fallback) {
+    try {
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  let toastTimer = null;
+  function showToast(message, tone) {
+    els.toastBanner.textContent = message;
+    els.toastBanner.className = 'toast-banner no-print toast-' + (tone || 'ok');
+    els.toastBanner.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toastBanner.hidden = true;
+    }, 3200);
+  }
+
+  function loadStorage() {
+    appState.defaults = safeJsonParse(localStorage.getItem(STORAGE_KEY_DEFAULTS), {
+      entityName: '',
+      fundCluster: '',
+    });
+    appState.statesByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_STATES), {});
+    appState.localDrafts = safeJsonParse(localStorage.getItem(STORAGE_KEY_DRAFTS), []);
+    appState.lockedByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_LOCKED), {});
+    delete appState.statesByForm.appendix35;
+    delete appState.lockedByForm.appendix35;
+    const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
+    if (savedActive && getFormDef(savedActive)) {
+      appState.activeFormId = savedActive;
+    }
+
+    formsList.forEach((def) => {
+      if (!appState.statesByForm[def.id] && sampleMap[def.id]) {
+        appState.statesByForm[def.id] = mergeSampleIntoState(def, sampleMap[def.id]);
+      }
+    });
+
+    els.globalEntityName.value = appState.defaults.entityName || '';
+    els.globalFundCluster.value = appState.defaults.fundCluster || '';
+  }
+
+  function mergeSampleIntoState(def, sample) {
+    const fresh = def.createInitialState(appState.defaults);
+    const merged = Object.assign(fresh, clone(sample));
+    if (Array.isArray(sample.items)) {
+      merged.items = clone(sample.items);
+    }
+    if (Array.isArray(sample.accountingRows)) {
+      merged.accountingRows = clone(sample.accountingRows);
+    }
+    if (typeof def.recalculate === 'function') {
+      def.recalculate(merged);
+    }
+    return merged;
+  }
+
+  function persistStates() {
+    try {
+      localStorage.setItem(STORAGE_KEY_STATES, JSON.stringify(appState.statesByForm));
+      localStorage.setItem(STORAGE_KEY_ACTIVE, appState.activeFormId);
+      localStorage.setItem(STORAGE_KEY_LOCKED, JSON.stringify(appState.lockedByForm));
+      flashSaved();
+    } catch (_) {}
+  }
+
+  function persistDefaults() {
+    try {
+      localStorage.setItem(STORAGE_KEY_DEFAULTS, JSON.stringify(appState.defaults));
+    } catch (_) {}
+  }
+
+  function persistLocalDrafts() {
+    try {
+      localStorage.setItem(STORAGE_KEY_DRAFTS, JSON.stringify(appState.localDrafts));
+      updateRecordsBadge();
+    } catch (_) {}
+  }
+
+  let saveTimer = null;
+  function flashSaved(label) {
+    els.saveIndicator.textContent = label || 'Saved';
+    els.saveIndicator.style.opacity = '1';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      els.saveIndicator.style.opacity = '0.85';
+    }, 1200);
+  }
+
+  function getFormDef(id) {
+    return formsList.find((f) => f.id === id);
+  }
+
+  function getActiveFormDef() {
+    return getFormDef(appState.activeFormId);
+  }
+
+  function getActiveState() {
+    const def = getActiveFormDef();
+    if (!appState.statesByForm[def.id]) {
+      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+    }
+    return appState.statesByForm[def.id];
+  }
+
+  function isCurrentFormLocked() {
+    return Boolean(appState.lockedByForm[appState.activeFormId]);
+  }
+
+  function applyPdfLockState() {
+    const locked = isCurrentFormLocked();
+    els.paperSheet.classList.toggle('pdf-locked-sheet', locked);
+    els.pdfLockBadge.hidden = !locked;
+    els.unlockEditBtn.hidden = false;
+    els.unlockEditBtn.textContent = locked ? 'Unlock to Edit' : 'Lock';
+    els.unlockEditBtn.title = locked ? 'Unlock form to resume editing' : 'Lock form as read-only / for PDF export';
+
+    els.addRowBtn.disabled = locked;
+    els.add5RowsBtn.disabled = locked;
+    els.loadSampleBtn.disabled = locked;
+    els.importJsonBtn.disabled = locked;
+    els.clearFormBtn.disabled = locked;
+    els.applyDefaultsBtn.disabled = locked;
+    els.autoCalcToggle.disabled = locked;
+
+    const fields = els.formContainer.querySelectorAll('input, textarea, select, button');
+    fields.forEach((el) => {
+      if (locked) {
+        el.setAttribute('data-was-disabled', el.disabled ? '1' : '0');
+        el.disabled = true;
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+          el.readOnly = true;
+        }
+      } else {
+        if (el.getAttribute('data-was-disabled') !== '1' && !el.classList.contains('computed-field')) {
+          el.disabled = false;
+          el.readOnly = false;
+        }
+      }
+    });
+  }
+
+  function getByPath(obj, path) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length; i++) {
+      if (cur === null || cur === undefined) return undefined;
+      cur = cur[parts[i]];
+    }
+    return cur;
+  }
+
+  function setByPath(obj, path, value) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (cur[parts[i]] === undefined) return;
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  function renderNav() {
+    els.formNav.innerHTML = formsList
+      .map((form) => {
+        const active = form.id === appState.activeFormId ? ' active' : '';
+        return (
+          '<button type="button" class="nav-item' + active + '" data-form-id="' + form.id + '">' +
+          '<div class="nav-item-main">' +
+          '<span class="nav-item-title">' + form.title + '</span>' +
+          '<span class="nav-item-sub">' + form.category + '</span>' +
+          '</div>' +
+          '<span class="nav-appx">' + form.appendix.replace('Appendix ', 'App. ') + '</span>' +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+
+  function populateFilterDropdown() {
+    els.recordsFilterSelect.innerHTML =
+      '<option value="">All Forms</option>' +
+      formsList
+        .map((f) => '<option value="' + f.id + '">' + esc(f.appendix + ' — ' + f.title) + '</option>')
+        .join('');
+  }
+
+  function updatePageSetup() {
+    const def = getActiveFormDef();
+    const prefs = appState.pagePrefsByForm[def.id] || {
+      paper: def.defaultPaper || 'A4',
+      orientation: def.defaultOrientation || 'portrait',
+    };
+    appState.pagePrefsByForm[def.id] = prefs;
+
+    els.paperSizeSelect.value = prefs.paper;
+    els.orientationSelect.value = prefs.orientation;
+    els.paperSheet.setAttribute('data-paper', prefs.paper);
+    els.paperSheet.setAttribute('data-orientation', prefs.orientation);
+
+    els.dynamicPageStyle.textContent =
+      '@page { size: ' + prefs.paper + ' ' + prefs.orientation + '; margin: 10mm; }';
+  }
+
+  function updateStatusBar(status) {
+    if (!status) {
+      els.statusBar.hidden = true;
+      els.statusBar.textContent = '';
+      return;
+    }
+    els.statusBar.hidden = false;
+    els.statusBar.className = 'status-bar no-print status-' + (status.type || 'info');
+    els.statusBar.textContent = status.text;
+  }
+
+  function updateSaveButtonLabel() {
+    const loaded = appState.loadedRecordByForm[appState.activeFormId];
+    if (appState.dbConnected && loaded && loaded.id) {
+      els.saveRecordBtn.textContent = 'Update #' + loaded.id;
+      els.saveRecordBtn.title = 'Update loaded MySQL record: ' + loaded.label;
+    } else {
+      els.saveRecordBtn.textContent = appState.dbConnected ? 'Save to DB' : 'Save';
+      els.saveRecordBtn.title = appState.dbConnected
+        ? 'Save current form to MySQL (coa_gam_system)'
+        : 'Save current form as local draft';
+    }
+  }
+
+  function resizeAllTextareas() {
+    const areas = els.formContainer.querySelectorAll('textarea.f-textarea');
+    areas.forEach(autoResizeTextarea);
+  }
+
+  function renderActiveForm() {
+    const def = getActiveFormDef();
+    const state = getActiveState();
+    let status = null;
+    if (appState.autoCalc && typeof def.recalculate === 'function') {
+      status = def.recalculate(state);
+    }
+
+    els.toolbarAppendix.textContent = def.appendix;
+    els.toolbarTitle.textContent = def.title;
+    updatePageSetup();
+    updateSaveButtonLabel();
+    renderNav();
+
+    els.formContainer.innerHTML = def.render(state, appState.autoCalc);
+    updateStatusBar(status);
+    resizeAllTextareas();
+    applyPdfLockState();
+  }
+
+  function syncComputedDom(state) {
+    const inputs = els.formContainer.querySelectorAll('[data-path]');
+    inputs.forEach((el) => {
+      if (el === document.activeElement) return;
+      const path = el.getAttribute('data-path');
+      const val = getByPath(state, path);
+      if (el.type === 'checkbox') {
+        el.checked = Boolean(val);
+      } else {
+        const strVal = val === null || val === undefined ? '' : String(val);
+        if (el.value !== strVal) {
+          el.value = strVal;
+          if (el.tagName === 'TEXTAREA') autoResizeTextarea(el);
+        }
+      }
+    });
+  }
+
+  function handleFormInput(e) {
+    if (isCurrentFormLocked()) return;
+    const target = e.target;
+    if (!target || !target.hasAttribute('data-path')) return;
+
+    const path = target.getAttribute('data-path');
+    const def = getActiveFormDef();
+    const state = getActiveState();
+
+    const value = target.type === 'checkbox' ? target.checked : target.value;
+    setByPath(state, path, value);
+
+    if (def.id === 'appendix61' && path === 'totalAmountWords') {
+      state.wordsManual = Boolean(String(value).trim());
+    }
+
+    if (target.tagName === 'TEXTAREA') {
+      autoResizeTextarea(target);
+    }
+
+    if (appState.autoCalc && typeof def.recalculate === 'function') {
+      const status = def.recalculate(state);
+      syncComputedDom(state);
+      updateStatusBar(status);
+    }
+
+    persistStates();
+  }
+
+  function addRowsToTable(tableKey, count) {
+    if (isCurrentFormLocked()) return;
+    const def = getActiveFormDef();
+    const state = getActiveState();
+    const factory = tableKey === 'accountingRows' ? def.accountingRowFactory : def.rowFactory;
+    if (!factory || !Array.isArray(state[tableKey])) return;
+
+    for (let i = 0; i < count; i++) {
+      state[tableKey].push(factory());
+    }
+    persistStates();
+    renderActiveForm();
+  }
+
+  function removeRowFromTable(tableKey, idx) {
+    if (isCurrentFormLocked()) return;
+    const state = getActiveState();
+    if (!Array.isArray(state[tableKey]) || state[tableKey].length <= 1) {
+      showToast('At least 1 row must remain in the table.', 'warn');
+      return;
+    }
+    state[tableKey].splice(idx, 1);
+    persistStates();
+    renderActiveForm();
+  }
+
+  function suggestRecordLabel(def, state) {
+    const ref =
+      state.reportNo ||
+      state.poNo ||
+      state.prNo ||
+      state.dvNo ||
+      state.jevNo ||
+      state.serialNo ||
+      state.uacsCode ||
+      state.glCode ||
+      state.itemCode ||
+      state.stockNo ||
+      '';
+    const party =
+      state.supplier ||
+      state.payee ||
+      state.claimantName ||
+      state.accountTitle ||
+      state.accountOf ||
+      state.item ||
+      '';
+    const parts = [def.appendix];
+    if (ref) parts.push(ref);
+    if (party) parts.push(party);
+    if (parts.length === 1) parts.push(new Date().toLocaleDateString());
+    return parts.join(' — ');
+  }
+
+  async function apiRequest(url, options) {
+    const resp = await fetch(url, Object.assign({
+      headers: { 'Content-Type': 'application/json' },
+    }, options || {}));
+    const json = await resp.json();
+    if (!resp.ok || !json.ok) {
+      throw new Error(json.error || 'API request failed (' + resp.status + ')');
+    }
+    return json;
+  }
+
+  async function detectBackend() {
+    if (window.location.protocol === 'file:') {
+      setDbMode(false);
+      return;
+    }
+    try {
+      const res = await apiRequest('api/health.php');
+      setDbMode(true, res.records);
+      await loadDbSettings();
+      await fetchDbRecords();
+    } catch (_) {
+      setDbMode(false);
+    }
+  }
+
+  function setDbMode(connected, count) {
+    appState.dbConnected = connected;
+    if (connected) {
+      els.dbStatusBadge.textContent = 'MySQL: coa_gam_system';
+      els.dbStatusBadge.className = 'db-badge db-mysql';
+      els.dbStatusBadge.title = 'Connected to PHP + MySQL (coa_gam_system)';
+      els.seedDbBtn.hidden = false;
+      els.recordsModalSub.textContent = 'Connected to MySQL (coa_gam_system) — Save, update, load, search & delete';
+      if (typeof count === 'number') {
+        els.recordsCount.textContent = String(count);
+      }
+    } else {
+      els.dbStatusBadge.textContent = 'Local Mode';
+      els.dbStatusBadge.className = 'db-badge db-local';
+      els.dbStatusBadge.title = 'Offline browser storage (run on localhost PHP + MySQL for DB sync)';
+      els.seedDbBtn.hidden = true;
+      els.recordsModalSub.textContent = 'Offline Local Mode — Saved in browser storage';
+      updateRecordsBadge();
+    }
+    updateSaveButtonLabel();
+  }
+
+  async function loadDbSettings() {
+    try {
+      const res = await apiRequest('api/settings.php');
+      if (res.settings) {
+        if (res.settings.entityName) appState.defaults.entityName = res.settings.entityName;
+        if (res.settings.fundCluster) appState.defaults.fundCluster = res.settings.fundCluster;
+        els.globalEntityName.value = appState.defaults.entityName || '';
+        els.globalFundCluster.value = appState.defaults.fundCluster || '';
+        persistDefaults();
+      }
+    } catch (_) {}
+  }
+
+  async function fetchDbRecords() {
+    if (!appState.dbConnected) return;
+    const q = encodeURIComponent(els.recordsSearchInput.value.trim());
+    const f = encodeURIComponent(els.recordsFilterSelect.value);
+    const res = await apiRequest('api/forms.php?q=' + q + '&form_id=' + f);
+    appState.dbRecords = res.records || [];
+    if (!q && !f) {
+      els.recordsCount.textContent = String(appState.dbRecords.length);
+    }
+  }
+
+  function updateRecordsBadge() {
+    if (appState.dbConnected) {
+      els.recordsCount.textContent = String(appState.dbRecords.length);
+    } else {
+      els.recordsCount.textContent = String(appState.localDrafts.length);
+    }
+  }
+
+  async function saveNewToDbOrLocal(label) {
+    const def = getActiveFormDef();
+    const state = getActiveState();
+    if (appState.autoCalc && typeof def.recalculate === 'function') {
+      def.recalculate(state);
+    }
+
+    if (appState.dbConnected) {
+      const res = await apiRequest('api/forms.php', {
+        method: 'POST',
+        body: JSON.stringify({
+          form_id: def.id,
+          appendix: def.appendix,
+          form_title: def.title,
+          record_label: label,
+          data: state,
+        }),
+      });
+      appState.loadedRecordByForm[def.id] = { id: res.id, label };
+      await fetchDbRecords();
+      updateSaveButtonLabel();
+      flashSaved('Saved #' + res.id);
+      showToast('Saved record #' + res.id + ' to MySQL.', 'ok');
+    } else {
+      appState.localDrafts.unshift({
+        name: label,
+        formId: def.id,
+        savedAt: new Date().toLocaleString(),
+        data: clone(state),
+      });
+      persistLocalDrafts();
+      flashSaved('Draft Saved');
+      showToast('Saved local draft.', 'ok');
+    }
+  }
+
+  async function updateLoadedInDb(label) {
+    const def = getActiveFormDef();
+    const loaded = appState.loadedRecordByForm[def.id];
+    if (!appState.dbConnected || !loaded || !loaded.id) return;
+    const state = getActiveState();
+    if (appState.autoCalc && typeof def.recalculate === 'function') {
+      def.recalculate(state);
+    }
+
+    await apiRequest('api/forms.php?id=' + loaded.id, {
+      method: 'PUT',
+      body: JSON.stringify({
+        form_id: def.id,
+        appendix: def.appendix,
+        form_title: def.title,
+        record_label: label || loaded.label,
+        data: state,
+      }),
+    });
+    loaded.label = label || loaded.label;
+    await fetchDbRecords();
+    updateSaveButtonLabel();
+    flashSaved('Updated #' + loaded.id);
+    showToast('Updated record #' + loaded.id + ' in MySQL.', 'ok');
+  }
+
+  async function seedAllSampleDataToDb() {
+    if (!appState.dbConnected) return;
+    const records = formsList
+      .filter((def) => Boolean(sampleMap[def.id]))
+      .map((def) => {
+        const state = mergeSampleIntoState(def, sampleMap[def.id]);
+        const ref =
+          state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo ||
+          state.serialNo || state.uacsCode || state.glCode || state.itemCode || state.stockNo || '';
+        const party =
+          state.supplier || state.payee || state.claimantName || state.accountTitle ||
+          state.accountOf || state.item || 'Various Payees';
+        const amt =
+          state.grandTotal || state.totalAmount || state.amountDue || state.totalSpent ||
+          state.totalDebit || state.endingBalance || '0';
+        return {
+          form_id: def.id,
+          appendix: def.appendix,
+          form_title: def.title,
+          record_label: suggestRecordLabel(def, state),
+          reference_no: ref,
+          entity_name: state.entityName || '',
+          fund_cluster: state.fundCluster || '',
+          payee_or_party: party,
+          record_date: state.date || state.periodCovered || '',
+          total_amount: amt,
+          data: state,
+        };
+      });
+
+    const res = await apiRequest('api/seed.php', {
+      method: 'POST',
+      body: JSON.stringify({ records }),
+    });
+    await fetchDbRecords();
+    renderRecordsList();
+    showToast('Seeded ' + res.inserted + ' new record(s) (Total: ' + res.total_records + ').', 'ok');
+  }
+
+  function renderRecordsList() {
+    if (appState.dbConnected) {
+      const list = appState.dbRecords;
+      if (!list.length) {
+        els.recordsList.innerHTML =
+          '<div class="empty-state">No matching records in MySQL. Click <strong>Save as New</strong> or <strong>Seed Sample DB</strong> to populate sample records.</div>';
+        return;
+      }
+      els.recordsList.innerHTML = list
+        .map((rec) => {
+          const amtNum = Number(rec.total_amount || 0);
+          const amtText = amtNum > 0 ? ' &bull; ₱' + amtNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+          return (
+            '<div class="draft-item">' +
+            '<div>' +
+            '<div class="draft-meta-title">#' + rec.id + ' &mdash; ' + esc(rec.record_label) + '</div>' +
+            '<div class="draft-meta-sub">' +
+            esc(rec.appendix + ' (' + rec.form_title + ')') +
+            (rec.reference_no ? ' &bull; Ref: ' + esc(rec.reference_no) : '') +
+            amtText +
+            ' &bull; ' + esc(rec.updated_at || '') +
+            '</div>' +
+            '</div>' +
+            '<div class="draft-actions">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-load-db="' + rec.id + '">Load</button>' +
+            '<button type="button" class="btn btn-danger-outline btn-sm" data-del-db="' + rec.id + '">Delete</button>' +
+            '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+      return;
+    }
+
+    const q = els.recordsSearchInput.value.trim().toLowerCase();
+    const f = els.recordsFilterSelect.value;
+    const filtered = appState.localDrafts
+      .map((d, idx) => ({ d, idx }))
+      .filter(({ d }) => {
+        if (f && d.formId !== f) return false;
+        if (!q) return true;
+        return (
+          (d.name || '').toLowerCase().includes(q) ||
+          JSON.stringify(d.data || {}).toLowerCase().includes(q)
+        );
+      });
+
+    if (filtered.length === 0) {
+      els.recordsList.innerHTML =
+        '<div class="empty-state">No saved local drafts match your search.</div>';
+      return;
+    }
+
+    els.recordsList.innerHTML = filtered
+      .map(({ d, idx }) => {
+        const def = getFormDef(d.formId);
+        const label = def ? def.appendix + ' — ' + def.title : d.formId;
+        return (
+          '<div class="draft-item">' +
+          '<div>' +
+          '<div class="draft-meta-title">' + esc(d.name) + '</div>' +
+          '<div class="draft-meta-sub">' + esc(label) + ' &bull; ' + esc(d.savedAt) + '</div>' +
+          '</div>' +
+          '<div class="draft-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-load-local="' + idx + '">Load</button>' +
+          '<button type="button" class="btn btn-danger-outline btn-sm" data-del-local="' + idx + '">Delete</button>' +
+          '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
+  function openRecordsModal(focusLabel) {
+    const def = getActiveFormDef();
+    const state = getActiveState();
+    const loaded = appState.loadedRecordByForm[def.id];
+
+    els.recordLabelInput.value = loaded && loaded.label ? loaded.label : suggestRecordLabel(def, state);
+    els.updateRecordBtn.hidden = !(appState.dbConnected && loaded && loaded.id);
+    if (!els.updateRecordBtn.hidden) {
+      els.updateRecordBtn.textContent = 'Update #' + loaded.id;
+    }
+
+    els.recordsModal.hidden = false;
+    if (focusLabel) {
+      setTimeout(() => {
+        els.recordLabelInput.focus();
+        els.recordLabelInput.select();
+      }, 30);
+    }
+
+    if (appState.dbConnected) {
+      fetchDbRecords().then(renderRecordsList).catch((err) => showToast(err.message, 'error'));
+    } else {
+      renderRecordsList();
+    }
+  }
+
+  function bindEvents() {
+    els.formNav.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-form-id]');
+      if (!btn) return;
+      appState.activeFormId = btn.getAttribute('data-form-id');
+      persistStates();
+      renderActiveForm();
+      els.sidebar.classList.remove('open');
+    });
+
+    els.openSidebarBtn.addEventListener('click', () => els.sidebar.classList.add('open'));
+    els.closeSidebarBtn.addEventListener('click', () => els.sidebar.classList.remove('open'));
+
+    els.formContainer.addEventListener('input', handleFormInput);
+    els.formContainer.addEventListener('change', handleFormInput);
+
+    els.formContainer.addEventListener('click', (e) => {
+      if (isCurrentFormLocked()) return;
+      const delBtn = e.target.closest('[data-del-table]');
+      if (delBtn) {
+        const tableKey = delBtn.getAttribute('data-del-table');
+        const idx = Number(delBtn.getAttribute('data-del-idx'));
+        removeRowFromTable(tableKey, idx);
+        return;
+      }
+
+      const addBtn = e.target.closest('[data-add-table]');
+      if (addBtn) {
+        addRowsToTable(addBtn.getAttribute('data-add-table'), 1);
+      }
+    });
+
+    els.paperSizeSelect.addEventListener('change', () => {
+      const def = getActiveFormDef();
+      appState.pagePrefsByForm[def.id] = {
+        paper: els.paperSizeSelect.value,
+        orientation: els.orientationSelect.value,
+      };
+      updatePageSetup();
+    });
+
+    els.orientationSelect.addEventListener('change', () => {
+      const def = getActiveFormDef();
+      appState.pagePrefsByForm[def.id] = {
+        paper: els.paperSizeSelect.value,
+        orientation: els.orientationSelect.value,
+      };
+      updatePageSetup();
+    });
+
+    els.autoCalcToggle.addEventListener('change', () => {
+      appState.autoCalc = els.autoCalcToggle.checked;
+      renderActiveForm();
+    });
+
+    els.addRowBtn.addEventListener('click', () => addRowsToTable('items', 1));
+    els.add5RowsBtn.addEventListener('click', () => addRowsToTable('items', 5));
+
+    els.loadSampleBtn.addEventListener('click', () => {
+      if (isCurrentFormLocked()) return;
+      const def = getActiveFormDef();
+      const sample = sampleMap[def.id];
+      if (!sample) {
+        showToast('No sample preset found for ' + def.appendix, 'warn');
+        return;
+      }
+      appState.statesByForm[def.id] = mergeSampleIntoState(def, sample);
+      delete appState.loadedRecordByForm[def.id];
+      persistStates();
+      renderActiveForm();
+      flashSaved('Sample Loaded');
+      showToast('Loaded sample data for ' + def.appendix + '.', 'ok');
+    });
+
+    els.saveRecordBtn.addEventListener('click', async () => {
+      const def = getActiveFormDef();
+      const loaded = appState.loadedRecordByForm[def.id];
+      try {
+        if (appState.dbConnected && loaded && loaded.id) {
+          await updateLoadedInDb(loaded.label);
+        } else {
+          openRecordsModal(true);
+        }
+      } catch (err) {
+        showToast('Save error: ' + err.message, 'error');
+      }
+    });
+
+    els.applyDefaultsBtn.addEventListener('click', async () => {
+      if (isCurrentFormLocked()) return;
+      appState.defaults.entityName = els.globalEntityName.value.trim();
+      appState.defaults.fundCluster = els.globalFundCluster.value.trim();
+      persistDefaults();
+
+      if (appState.dbConnected) {
+        try {
+          await apiRequest('api/settings.php', {
+            method: 'POST',
+            body: JSON.stringify(appState.defaults),
+          });
+        } catch (_) {}
+      }
+
+      const state = getActiveState();
+      if ('entityName' in state && appState.defaults.entityName) {
+        state.entityName = appState.defaults.entityName;
+      }
+      if ('fundCluster' in state && appState.defaults.fundCluster) {
+        state.fundCluster = appState.defaults.fundCluster;
+      }
+      persistStates();
+      renderActiveForm();
+      showToast('Applied global defaults.', 'ok');
+    });
+
+    els.clearFormBtn.addEventListener('click', () => {
+      if (isCurrentFormLocked()) return;
+      const def = getActiveFormDef();
+      if (!confirm('Clear all fields in ' + def.appendix + ' (' + def.title + ')?')) return;
+      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+      delete appState.loadedRecordByForm[def.id];
+      persistStates();
+      renderActiveForm();
+      showToast('Cleared ' + def.appendix + '.', 'ok');
+    });
+
+    els.unlockEditBtn.addEventListener('click', () => {
+      if (isCurrentFormLocked()) {
+        appState.lockedByForm[appState.activeFormId] = false;
+        persistStates();
+        renderActiveForm();
+        showToast('Form unlocked for editing.', 'ok');
+      } else {
+        appState.lockedByForm[appState.activeFormId] = true;
+        persistStates();
+        resizeAllTextareas();
+        applyPdfLockState();
+        showToast('Form locked for PDF / read-only editing.', 'warn');
+      }
+    });
+
+    els.printPdfBtn.addEventListener('click', () => {
+      appState.lockedByForm[appState.activeFormId] = true;
+      persistStates();
+      resizeAllTextareas();
+      applyPdfLockState();
+      showToast('Form locked as Read-Only for PDF.', 'warn');
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+
+    els.exportJsonBtn.addEventListener('click', () => {
+      const def = getActiveFormDef();
+      const payload = {
+        formId: def.id,
+        appendix: def.appendix,
+        title: def.title,
+        exportedAt: new Date().toISOString(),
+        data: getActiveState(),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = def.id + '-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.importJsonBtn.addEventListener('click', () => {
+      if (isCurrentFormLocked()) return;
+      els.importFileInput.value = '';
+      els.importFileInput.click();
+    });
+
+    els.importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const targetId = parsed.formId && getFormDef(parsed.formId) ? parsed.formId : appState.activeFormId;
+          const def = getFormDef(targetId);
+          const fresh = def.createInitialState(appState.defaults);
+          appState.statesByForm[targetId] = Object.assign(fresh, parsed.data || {});
+          appState.lockedByForm[targetId] = false;
+          delete appState.loadedRecordByForm[targetId];
+          appState.activeFormId = targetId;
+          persistStates();
+          renderActiveForm();
+          showToast('Imported JSON into ' + def.appendix + '.', 'ok');
+        } catch (err) {
+          showToast('Invalid JSON form file: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    els.recordsBtn.addEventListener('click', () => openRecordsModal(false));
+    els.closeRecordsModalBtn.addEventListener('click', () => {
+      els.recordsModal.hidden = true;
+    });
+    els.recordsModal.addEventListener('click', (e) => {
+      if (e.target === els.recordsModal) els.recordsModal.hidden = true;
+    });
+
+    let searchTimer = null;
+    els.recordsSearchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        if (appState.dbConnected) {
+          fetchDbRecords().then(renderRecordsList).catch(() => {});
+        } else {
+          renderRecordsList();
+        }
+      }, 220);
+    });
+
+    els.recordsFilterSelect.addEventListener('change', () => {
+      if (appState.dbConnected) {
+        fetchDbRecords().then(renderRecordsList).catch(() => {});
+      } else {
+        renderRecordsList();
+      }
+    });
+
+    els.saveNewRecordBtn.addEventListener('click', async () => {
+      const label = els.recordLabelInput.value.trim();
+      if (!label) {
+        showToast('Please enter a record label.', 'warn');
+        els.recordLabelInput.focus();
+        return;
+      }
+      try {
+        await saveNewToDbOrLocal(label);
+        renderRecordsList();
+        els.updateRecordBtn.hidden = !appState.dbConnected;
+        const loaded = appState.loadedRecordByForm[appState.activeFormId];
+        if (loaded && loaded.id) {
+          els.updateRecordBtn.textContent = 'Update #' + loaded.id;
+        }
+      } catch (err) {
+        showToast('Save failed: ' + err.message, 'error');
+      }
+    });
+
+    els.updateRecordBtn.addEventListener('click', async () => {
+      const label = els.recordLabelInput.value.trim();
+      try {
+        await updateLoadedInDb(label);
+        renderRecordsList();
+      } catch (err) {
+        showToast('Update failed: ' + err.message, 'error');
+      }
+    });
+
+    els.seedDbBtn.addEventListener('click', async () => {
+      try {
+        await seedAllSampleDataToDb();
+      } catch (err) {
+        showToast('Seed failed: ' + err.message, 'error');
+      }
+    });
+
+    els.recordsList.addEventListener('click', async (e) => {
+      const loadDbBtn = e.target.closest('[data-load-db]');
+      if (loadDbBtn) {
+        const id = Number(loadDbBtn.getAttribute('data-load-db'));
+        try {
+          const res = await apiRequest('api/forms.php?id=' + id);
+          const rec = res.record;
+          const def = getFormDef(rec.form_id);
+          if (!def) return;
+          appState.statesByForm[def.id] = Object.assign(
+            def.createInitialState(appState.defaults),
+            rec.data || {}
+          );
+          appState.loadedRecordByForm[def.id] = { id: rec.id, label: rec.record_label };
+          appState.lockedByForm[def.id] = false;
+          appState.activeFormId = def.id;
+          persistStates();
+          renderActiveForm();
+          els.recordsModal.hidden = true;
+          showToast('Loaded record #' + rec.id + '.', 'ok');
+        } catch (err) {
+          showToast('Load failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const delDbBtn = e.target.closest('[data-del-db]');
+      if (delDbBtn) {
+        const id = Number(delDbBtn.getAttribute('data-del-db'));
+        if (!confirm('Delete MySQL record #' + id + '?')) return;
+        try {
+          await apiRequest('api/forms.php?id=' + id, { method: 'DELETE' });
+          Object.keys(appState.loadedRecordByForm).forEach((fid) => {
+            if (appState.loadedRecordByForm[fid].id === id) {
+              delete appState.loadedRecordByForm[fid];
+            }
+          });
+          await fetchDbRecords();
+          updateSaveButtonLabel();
+          renderRecordsList();
+          showToast('Deleted record #' + id + '.', 'ok');
+        } catch (err) {
+          showToast('Delete failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const loadLocalBtn = e.target.closest('[data-load-local]');
+      if (loadLocalBtn) {
+        const idx = Number(loadLocalBtn.getAttribute('data-load-local'));
+        const draft = appState.localDrafts[idx];
+        if (!draft || !getFormDef(draft.formId)) return;
+        const def = getFormDef(draft.formId);
+        appState.statesByForm[def.id] = Object.assign(
+          def.createInitialState(appState.defaults),
+          clone(draft.data)
+        );
+        appState.lockedByForm[def.id] = false;
+        appState.activeFormId = def.id;
+        persistStates();
+        renderActiveForm();
+        els.recordsModal.hidden = true;
+        showToast('Loaded local draft.', 'ok');
+        return;
+      }
+
+      const delLocalBtn = e.target.closest('[data-del-local]');
+      if (delLocalBtn) {
+        const idx = Number(delLocalBtn.getAttribute('data-del-local'));
+        appState.localDrafts.splice(idx, 1);
+        persistLocalDrafts();
+        renderRecordsList();
+        showToast('Deleted local draft.', 'ok');
+      }
+    });
+  }
+
+  function init() {
+    populateFilterDropdown();
+    loadStorage();
+    updateRecordsBadge();
+    bindEvents();
+    renderActiveForm();
+    detectBackend();
+  }
+
+  init();
+})(window);
+
+</script>
+</body>
+</html>
+
