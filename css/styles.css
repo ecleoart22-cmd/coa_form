@@ -3425,7 +3425,7 @@ tr:hover .row-del-btn,
 
 @media print {
   .paper-sheet.appendix61-sheet {
-    padding: 0 !important;
+    padding: 12mm 14mm !important;
   }
 }
 

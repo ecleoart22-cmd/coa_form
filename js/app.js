@@ -375,7 +375,7 @@
     // .paper-sheet padding provides the printable margin instead.
     els.dynamicPageStyle.textContent =
       '@page { size: ' + prefs.paper + ' ' + prefs.orientation + '; margin: 0; }' +
-      '@media print { body { margin: 0 !important; background: #fff !important; } .paper-sheet { margin: 0 auto !important; box-shadow: none !important; border: none !important; padding: 12mm 14mm !important; } }';
+      '@media print { body { margin: 0 !important; background: #fff !important; } .paper-sheet, .paper-sheet.appendix61-sheet { margin: 0 auto !important; box-shadow: none !important; border: none !important; padding: 12mm 14mm !important; box-sizing: border-box !important; } }';
   }
 
   function updateStatusBar(status) {
