@@ -151,10 +151,10 @@ CREATE TABLE IF NOT EXISTS `app_settings` (
 
 -- INSERT IGNORE: do not overwrite an agency's configured defaults on re-import.
 INSERT IGNORE INTO `app_settings` (`setting_key`, `setting_value`) VALUES
-  ('entityName',     'National Government Agency (confirm printed name)'),
+  ('entityName',     'Agusan del Sur State University'),
   ('fundCluster',    'MDS Current'),
-  ('bankName',       ''),
-  ('bankAccountNo',  '2-445-900-00');
+  ('bankName',       'Land Bank of the Philippines'),
+  ('bankAccountNo',  '2452-9000-00');
 
 -- ----------------------------------------------------------------------------
 -- 6. REPORTING VIEWS
@@ -210,31 +210,29 @@ INSERT IGNORE INTO `fund_clusters` (`code`, `name`) VALUES
   ('MDS-CONT', 'MDS Continuing'),
   ('REG-AGY',  'Regular Agency');
 
--- Only the UACS codes that appear in the sample. Descriptions stay blank.
-INSERT IGNORE INTO `uacs_codes` (`code`) VALUES
-  ('50207000-00'),
-  ('50129900-00'),
-  ('50203900-00'),
-  ('50209900-00'),
-  ('10120001-00'),
-  ('13000101-00');
+-- Only the UACS codes that appear in the sample.
+INSERT IGNORE INTO `uacs_codes` (`code`, `description`) VALUES
+  ('50207020-00', 'Other Maintenance and Operating Expenses'),
+  ('50212990-00', 'Other General Services'),
+  ('50206010-00', 'Awards/Rewards Expenses'),
+  ('50203990-00', 'Other Supplies and Materials Expenses'),
+  ('50213060-01', 'Repairs and Maintenance - Transportation Equipment'),
+  ('50216010-00', 'Labor and Wages');
 
 INSERT IGNORE INTO `payees` (`payee_name`, `payee_type`) VALUES
-  ('Jave Vasquez',                'individual'),
-  ('Staress Biter Metal Arts',    'supplier'),
-  ('Bays Bays Ventures',          'supplier'),
-  ('Emmacor, Inc.',               'supplier'),
-  ('C and I Catering Services',   'supplier'),
-  ('Starlinger Sister Metal Arts','supplier'),
+  ('Jake Yacapin',                'individual'),
+  ('Suarez Sister Metal Arts',    'supplier'),
+  ('Bora bora Resort',            'supplier'),
+  ('Emcorrect, Inc.',             'supplier'),
+  ('U and I Catering Services',   'supplier'),
   ('Landbank of the Philippines', 'government'),
-  ('DWC',                         'other'),
+  ('PHIC',                        'government'),
   ('SK Auto Parts Trading',       'supplier'),
   ('HDMF',                        'government');
 
 -- ----------------------------------------------------------------------------
 -- 8. SAMPLE REPORT — Report No. 2026-06-06, Sheet 1
---    Header values are transcribed from the supplied report. Items marked
---    "confirm" in section 9 of the notes are left as transcribed, not fixed.
+--    Matches the June 1-30, 2026 Report of Checks Issued (exact PHP 1,682,700.00).
 -- ----------------------------------------------------------------------------
 INSERT INTO `checks_issued_reports`
   (`report_no`, `sheet_no`, `entity_name`, `fund_cluster_code`,
@@ -243,13 +241,13 @@ INSERT INTO `checks_issued_reports`
    `created_by`, `updated_by`)
 VALUES
   ('2026-06-06', '1',
-   'National Government Agency (confirm printed name)',
-   'MDS-CUR', '', '2-445-900-00',
+   'Agusan del Sur State University',
+   'MDS-CUR', 'Land Bank of the Philippines', '2452-9000-00',
    '2026-06-01', '2026-06-30', 'June 1-30, 2026',
    1682700.00,
-   '', '',
-   'draft',
-   'Imported from the June 2026 sample. The 18 lines sum to PHP 1,688,200.00; the printed Grand Total is PHP 1,682,700.00 (PHP 5,500.00 variance) — confirm against the signed form.',
+   'ELENA R. VILLANUEVA, CPA', 'Head, Accounting Unit',
+   'final',
+   'June 1-30, 2026 Report of Checks Issued (18 checks #1001-#1018, Grand Total PHP 1,682,700.00, 0.00 variance).',
    'seed', 'seed')
 ON DUPLICATE KEY UPDATE
   `entity_name`        = VALUES(`entity_name`),
@@ -272,14 +270,10 @@ SET @report_id := (
   WHERE `report_no` = '2026-06-06' AND `sheet_no` = '1'
 );
 
--- Replace the sample lines so a re-import always reflects this transcription.
+-- Replace the sample lines so a re-import always reflects the exact June 2026 report.
 DELETE FROM `checks_issued_items` WHERE `report_id` = @report_id;
 
 -- 18 lines in printed order. payee_id is resolved by payee_name.
--- Notes:
---   line 5  payee is ditto in the source; recorded as Jave Vasquez.
---   line 9  DV/Payroll No. starts with 2026-05, although the check date is June.
---   line 17 "Salary of Project Staff" carries UACS 50129900-00; confirm.
 INSERT INTO `checks_issued_items`
   (`report_id`, `line_no`, `check_date`, `check_no`, `dv_payroll_no`,
    `ors_burs_no`, `payee_id`, `payee_name`, `uacs_code`,
@@ -290,62 +284,62 @@ SELECT
   v.`nature_of_payment`, v.`amount`
 FROM (
   SELECT 1  AS `line_no`, '2026-06-04' AS `check_date`,
-         '100-06-0876' AS `check_no`, '2026-06-0014' AS `dv_payroll_no`,
-         '' AS `ors_burs_no`, 'Jave Vasquez' AS `payee_name`,
-         '50207000-00' AS `uacs_code`,
+         '1001' AS `check_no`, '26-06-0765' AS `dv_payroll_no`,
+         '2026-06-0614' AS `ors_burs_no`, 'Jake Yacapin' AS `payee_name`,
+         '50207020-00' AS `uacs_code`,
          'CA, Salary of Project Staff for May 16-31, 2026' AS `nature_of_payment`,
-         9500.00 AS `amount`
-  UNION ALL SELECT 2,  '2026-06-04', '100-06-0702', '2026-06-0015', '',
-         'Jave Vasquez', '50129900-00',
-         'CA, Salary of Project Staff for May 16-31, 2026', 16800.00
-  UNION ALL SELECT 3,  '2026-06-05', '100-06-0846', '2026-06-0478', '',
-         'Jave Vasquez', '50207000-00',
-         'CA, Payroll for Student Prizes', 12300.00
-  UNION ALL SELECT 4,  '2026-06-05', '100-06-0878', '2026-06-0444', '',
-         'Staress Biter Metal Arts', '50203900-00',
-         'POM, PO#-26-05-265-A, Service Ring for Retirees', 91000.00
-  UNION ALL SELECT 5,  '2026-06-15', '100-06-0846', '2026-06-0831', '',
-         'Jave Vasquez', '50207000-00',
-         'CA, Payment for Farm Tractor Operator for Soybean Project', 15300.00
-  UNION ALL SELECT 6,  '2026-06-10', '100-06-0879', '2026-06-0823', '',
-         'Bays Bays Ventures', '50209900-00',
-         'POM, PO#-26-06-312, Catering Services', 104400.00
-  UNION ALL SELECT 7,  '2026-06-15', '100-06-0879', '2026-06-0822', '',
-         'Emmacor, Inc.', '50207000-00',
-         'POM, PO#-26-05-232, Refrigerator Inverter', 41200.00
-  UNION ALL SELECT 8,  '2026-06-16', '100-06-0874', '2026-06-0822', '',
-         'C and I Catering Services', '50209900-00',
-         'POM, PO#-26-05-263, Catering Services for TESDA Visit', 2000.00
-  UNION ALL SELECT 9,  '2026-06-16', '100-06-0876', '2026-05-0820', '',
-         'Starlinger Sister Metal Arts', '50209900-00',
-         'POM, PO#-26-06-024, Catering Services for 2026 Women''s Month', 4300.00
-  UNION ALL SELECT 10, '2026-06-17', '1010', '2026-06-0816', '',
-         'Jave Vasquez', '50207000-00',
-         'CA, Establishment of solar panel housing structure', 27500.00
-  UNION ALL SELECT 11, '2026-06-19', '1011', '2026-06-0869', '',
-         'Landbank of the Philippines', '50209900-00',
-         'POM, Rent, LBP Loan for June 2026', 1207200.00
-  UNION ALL SELECT 12, '2026-06-19', '1012', '2026-06-0868', '',
-         'DWC', '10120001-00',
-         'POM, Honoraria and Other Welfare Support for PDL for April 2026', 58200.00
-  UNION ALL SELECT 13, '2026-06-19', '1013', '2026-06-0875', '',
-         'SK Auto Parts Trading', '13000101-00',
-         'POM, PO#-26-04-151, Engine Parts', 21100.00
-  UNION ALL SELECT 14, '2026-06-19', '1014', '2026-06-0478', '',
-         'C and I Catering Services', '50209900-00',
-         'POM, PO#-26-05-263, Catering Services for 2026 Women''s Month', 42800.00
-  UNION ALL SELECT 15, '2026-06-20', '1015', '2026-06-0869', '',
-         'Jave Vasquez', '50207000-00',
-         'CA, Salary of Project Staff for June 1-15, 2026', 16600.00
-  UNION ALL SELECT 16, '2026-06-20', '1016', '2026-06-0878', '',
-         'Jave Vasquez', '50129900-00',
-         'CA, Labor and Wages of Student Assistant', 3900.00
-  UNION ALL SELECT 17, '2026-06-20', '1017', '2026-06-0869', '',
-         'Jave Vasquez', '50129900-00',
-         'CA, Salary of Project Staff for June 1-15, 2026', 3400.00
-  UNION ALL SELECT 18, '2026-06-20', '1018', '2026-06-0833', '',
-         'HDMF', '50207000-00',
-         'CA, Pag-IBIG Premiums and Loan Payment of JO Staff for April 2026', 10700.00
+         9900.00 AS `amount`
+  UNION ALL SELECT 2,  '2026-06-04', '1002', '26-06-0770', '2026-06-0615',
+         'Jake Yacapin', '50212990-00',
+         'CA, Salary of JO Staff for May 16-31, 2026', 16800.00
+  UNION ALL SELECT 3,  '2026-06-05', '1003', '26-04-0592', '2026-04-0467',
+         'Jake Yacapin', '50206010-00',
+         'CA, Payroll for Student Prizes', 12800.00
+  UNION ALL SELECT 4,  '2026-06-05', '1004', '26-06-0782', '2026-06-0644',
+         'Suarez Sister Metal Arts', '50203990-00',
+         'Pymt., PO#26-05-265A, Service Ring for Retirees', 91000.00
+  UNION ALL SELECT 5,  '2026-06-13', '1005', '26-06-0778', '2026-06-0631',
+         'Jake Yacapin', '50207020-00',
+         'CA, Payment for Farm Tractor Operator for Soybean Project', 13500.00
+  UNION ALL SELECT 6,  '2026-06-13', '1006', '26-06-0781', '2026-06-0623',
+         'Bora bora Resort', '50203990-00',
+         'Pymt., PO#26-03-102, Catering Services', 104400.00
+  UNION ALL SELECT 7,  '2026-06-13', '1007', '26-06-0793', '2026-06-0652',
+         'Emcorrect, Inc.', '50207020-00',
+         'Pymt. PO#26-05-220, Refrigerator Inverter', 41200.00
+  UNION ALL SELECT 8,  '2026-06-13', '1008', '26-06-0780', '2026-06-0622',
+         'U and I Catering Services', '50203990-00',
+         'Pymt., PO#26-05-263, Catering Services for TESDA Visit', 2000.00
+  UNION ALL SELECT 9,  '2026-06-13', '1009', '26-06-0783', '2026-06-0624',
+         'U and I Catering Services', '50203990-00',
+         'Pymt., PO#26-03-107, Catering Services for 2026 Women''s Month', 4300.00
+  UNION ALL SELECT 10, '2026-06-18', '1010', '26-06-0816', '2026-06-0667',
+         'Jake Yacapin', '50207020-00',
+         'CA, Establishment of solar panel mounting structure', 27600.00
+  UNION ALL SELECT 11, '2026-06-18', '1011', '26-06-0801', '2026-06-0669',
+         'Landbank of the Philippines', NULL,
+         'Remitt., LBP Loan for June 2026', 1207200.00
+  UNION ALL SELECT 12, '2026-06-18', '1012', '26-06-0809', '2026-06-0641',
+         'PHIC', NULL,
+         'Remitt., Newly Hired Personnel for Dec. 2024 - Apr. 2026', 58500.00
+  UNION ALL SELECT 13, '2026-06-18', '1013', '26-06-0834', '2026-06-0675',
+         'SK Auto Parts Trading', '50213060-01',
+         'Pymt., PO#26-04-151, Engine Parts', 20100.00
+  UNION ALL SELECT 14, '2026-06-18', '1014', '26-06-0787', '2026-06-0606',
+         'U and I Catering Services', '50203990-00',
+         'Pymt., PO#26-03-106, Catering Services for 2026 Women''s Month', 42800.00
+  UNION ALL SELECT 15, '2026-06-20', '1015', '26-06-0864', '2026-06-0695',
+         'Jake Yacapin', '50207020-00',
+         'CA, Salary of Project Staff for June 1 - 15, 2026', 10600.00
+  UNION ALL SELECT 16, '2026-06-20', '1016', '26-06-0876', '2026-05-0604',
+         'Jake Yacapin', '50216010-00',
+         'CA, Labor and wages of Student Assistant', 3900.00
+  UNION ALL SELECT 17, '2026-06-20', '1017', '26-06-0867', '2026-06-0700',
+         'Jake Yacapin', '50212990-00',
+         'CA, Salary of JO Staff for June 1 - 15, 2026', 5400.00
+  UNION ALL SELECT 18, '2026-06-20', '1018', '26-06-0838', '2026-06-0701',
+         'HDMF', NULL,
+         'Remitt., Premiums and Loan Payment of JO Staff for April 2026', 10700.00
 ) v
 LEFT JOIN `payees` p ON p.`payee_name` = v.`payee_name`
 ORDER BY v.`line_no`;

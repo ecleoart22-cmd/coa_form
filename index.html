@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nexus GAM — Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261224" />
+  <link rel="stylesheet" href="css/styles.css?v=20261207g" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -17,7 +17,7 @@
     <aside class="sidebar no-print" id="sidebar">
       <div class="sidebar-header">
         <div class="brand">
-          <img class="brand-logo" src="/coa-gam/logo.jpg" alt="GAM Forms Suite" />
+          <img class="brand-logo" src="logo.jpg" alt="GAM Forms Suite" />
           <div>
             <div class="brand-title">Nexus GAM</div>
             <div class="brand-sub">Government Accounting Suite</div>
@@ -171,16 +171,8 @@
         <button class="icon-btn" id="closeRecordsModalBtn" type="button">&times;</button>
       </div>
       <div class="modal-body">
-        <button type="button" class="records-preview no-print" data-open-report-preview title="Open report records">
-          <img src="assets/report-of-checks-issued.png" alt="Report of Checks Issued preview" />
-          <span class="records-preview-copy">
-            <strong>Report of Checks Issued</strong>
-            <small>June 1–30, 2026</small>
-          </span>
-          <span class="records-preview-arrow" aria-hidden="true">&#8594;</span>
-        </button>
         <div class="save-draft-row">
-          <input type="text" id="recordLabelInput" placeholder="Record label (e.g., RCI 2026-06-06 or PO #26-05-220)" />
+          <input type="text" id="recordLabelInput" placeholder="Record label (e.g., DV #26-06-0782 or PO #26-05-220)" />
           <button class="btn btn-success btn-sm" id="updateRecordBtn" type="button" hidden>Update Loaded</button>
           <button class="btn btn-primary btn-sm" id="saveNewRecordBtn" type="button">Save as New</button>
         </div>
@@ -190,7 +182,7 @@
           <select id="recordsFilterSelect">
             <option value="">All Forms</option>
           </select>
-          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" hidden title="Insert June 2026 sample records into MySQL">Seed Sample DB</button>
+          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" title="Insert all June 2026 Report of Checks Issued sample records">Seed Sample Records</button>
         </div>
 
         <div class="drafts-list" id="recordsList"></div>
@@ -198,9 +190,9 @@
     </div>
   </div>
 
-  <script src="js/utils.js?v=20261224"></script>
-  <script src="js/forms.js?v=20261224"></script>
-  <script src="js/sample-data.js?v=20261224"></script>
-  <script src="js/app.js?v=20261224"></script>
+  <script src="js/utils.js?v=20261207g2"></script>
+  <script src="js/forms.js?v=20261207g2"></script>
+  <script src="js/sample-data.js?v=20261207g2"></script>
+  <script src="js/app.js?v=20261207g2"></script>
 </body>
 </html>

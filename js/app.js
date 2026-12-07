@@ -6,13 +6,13 @@
   const STORAGE_KEY_DEFAULTS = 'gam_forms_defaults_v1';
   const STORAGE_KEY_ACTIVE = 'gam_forms_active_id_v1';
   const STORAGE_KEY_LOCKED = 'gam_forms_locked_v1';
+  const STORAGE_KEY_SAMPLE_SEEDED = 'gam_forms_rci_2026_06_seeded_v1';
 
-  // Only these three forms are active in the whole system.
-  // Everything else in js/forms.js is ignored.
   const KEPT_FORM_IDS = ['appendix61', 'appendix60', 'appendix32'];
   const DASHBOARD_FORM_IDS = KEPT_FORM_IDS;
   const formsList = (global.GAM_FORMS || []).filter((f) => KEPT_FORM_IDS.indexOf(f.id) !== -1);
   const sampleMap = global.GAM_SAMPLE_DATA || {};
+  const sampleRecords = global.GAM_SAMPLE_RECORDS || [];
   const { autoResizeTextarea, esc, formatNumberInputWithCaret, formatMoneyInput } = global.GamUtils;
 
   const els = {
@@ -140,8 +140,50 @@
       }
     });
 
+    if (!localStorage.getItem(STORAGE_KEY_SAMPLE_SEEDED) && sampleRecords.length) {
+      seedLocalSampleRecords({ silent: true });
+    }
+
     els.globalEntityName.value = appState.defaults.entityName || '';
     els.globalFundCluster.value = appState.defaults.fundCluster || '';
+  }
+
+  function seedLocalSampleRecords(options) {
+    const silent = Boolean(options && options.silent);
+    const existingKeys = new Set(
+      appState.localDrafts.map((d) => String(d.formId || '') + '|' + String(d.name || ''))
+    );
+    let added = 0;
+    for (let i = sampleRecords.length - 1; i >= 0; i--) {
+      const rec = sampleRecords[i];
+      const def = getFormDef(rec.formId);
+      if (!def) continue;
+      const key = def.id + '|' + rec.label;
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      appState.localDrafts.unshift({
+        name: rec.label,
+        formId: def.id,
+        savedAt: rec.savedAt || '06/2026',
+        data: mergeSampleIntoState(def, rec.data),
+      });
+      added++;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY_SAMPLE_SEEDED, '1');
+    } catch (_) {}
+    if (added > 0) {
+      persistLocalDrafts();
+    }
+    if (!silent) {
+      showToast(
+        added > 0
+          ? 'Added ' + added + ' June 2026 sample record(s) to Records.'
+          : 'All June 2026 sample records are already loaded.',
+        'ok'
+      );
+    }
+    return added;
   }
 
   function mergeSampleIntoState(def, sample) {
@@ -530,24 +572,49 @@
       weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
     });
 
-    const recent = appState.dbConnected ? appState.dbRecords.slice(0, 4) : [];
+    const localVisible = appState.localDrafts
+      .map((d, idx) => ({ d, idx }))
+      .filter(({ d }) => KEPT_FORM_IDS.indexOf(d.formId) !== -1);
+    const recent = appState.dbConnected
+      ? appState.dbRecords.slice(0, 4)
+      : localVisible.slice(0, 4);
+    const recentTotal = appState.dbConnected ? appState.dbRecords.length : localVisible.length;
     const recentHtml = recent.length
       ? '<section class="dash-recent">' +
         '<div class="dash-section-head">' +
         '<h3>Recent Records</h3>' +
-        '<span>' + recent.length + ' of ' + appState.dbRecords.length + ' &bull; click to open</span>' +
+        '<span>' + recent.length + ' of ' + recentTotal + ' &bull; click to open</span>' +
         '</div>' +
         '<div class="dash-recent-list">' +
         recent
-          .map((rec) => {
-            const visual = getFormVisual(rec.form_id);
-            const appendix = String(rec.appendix || '').replace('Appendix ', 'App. ');
-            const meta = [appendix, '#' + rec.id, rec.reference_no].filter(Boolean).join(' • ');
+          .map((item) => {
+            if (appState.dbConnected) {
+              const rec = item;
+              const visual = getFormVisual(rec.form_id);
+              const appendix = String(rec.appendix || '').replace('Appendix ', 'App. ');
+              const meta = [appendix, '#' + rec.id, rec.reference_no].filter(Boolean).join(' • ');
+              return (
+                '<button type="button" class="dash-recent-item dash-accent-' + visual.accent + '" data-open-record="' + esc(String(rec.id)) + '">' +
+                '<span class="dash-recent-icon">' + visual.icon + '</span>' +
+                '<span class="dash-recent-main">' +
+                '<span class="dash-recent-title">' + esc(rec.record_label || 'Untitled record') + '</span>' +
+                '<span class="dash-recent-sub">' + esc(meta) + '</span>' +
+                '</span>' +
+                '<span class="dash-recent-arrow" aria-hidden="true">&#8594;</span>' +
+                '</button>'
+              );
+            }
+            const d = item.d;
+            const def = getFormDef(d.formId);
+            const visual = getFormVisual(d.formId);
+            const appendix = def ? def.appendix.replace('Appendix ', 'App. ') : d.formId;
+            const amtRaw = (d.data && (d.data.amountDue || d.data.totalAmount)) || '';
+            const meta = [appendix, amtRaw ? '₱' + amtRaw : '', d.savedAt].filter(Boolean).join(' • ');
             return (
-              '<button type="button" class="dash-recent-item dash-accent-' + visual.accent + '" data-open-record="' + esc(String(rec.id)) + '">' +
+              '<button type="button" class="dash-recent-item dash-accent-' + visual.accent + '" data-open-local-record="' + item.idx + '">' +
               '<span class="dash-recent-icon">' + visual.icon + '</span>' +
               '<span class="dash-recent-main">' +
-              '<span class="dash-recent-title">' + esc(rec.record_label || 'Untitled record') + '</span>' +
+              '<span class="dash-recent-title">' + esc(d.name || 'Untitled draft') + '</span>' +
               '<span class="dash-recent-sub">' + esc(meta) + '</span>' +
               '</span>' +
               '<span class="dash-recent-arrow" aria-hidden="true">&#8594;</span>' +
@@ -575,22 +642,6 @@
       dashStat('Storage', storageLabel, 'violet', storageSub, STAT_ICONS.storage) +
       dashStat('PDF mode', 'Locked', 'amber', 'Print-ready', STAT_ICONS.pdf) +
       '</div>' +
-      '</section>' +
-      '<section class="records-showcase">' +
-      '<button type="button" class="records-showcase-button" data-open-records>' +
-      '<span class="records-showcase-preview">' +
-      '<img src="assets/report-of-checks-issued.png" alt="Report of Checks Issued" />' +
-      '</span>' +
-      '<span class="records-showcase-copy">' +
-      '<span class="records-showcase-kicker">Saved Documents</span>' +
-      '<strong>Report of Checks Issued</strong>' +
-      '<span>Period Covered: June 1–30, 2026</span>' +
-      '</span>' +
-      '<span class="records-showcase-action">' +
-      '<span>Open Records</span>' +
-      '<span class="records-showcase-arrow" aria-hidden="true">&#8594;</span>' +
-      '</span>' +
-      '</button>' +
       '</section>' +
       '<div class="dash-section-head">' +
       '<h3>Available Forms</h3>' +
@@ -788,6 +839,12 @@
       const res = await apiRequest('api/health.php');
       setDbMode(true, res.records);
 
+      if (res.records === 0 && sampleRecords.length) {
+        try {
+          await seedAllSampleDataToDb({ silent: true });
+        } catch (_) {}
+      }
+
       // Settings and the records list are independent; run them together
       // instead of one round trip after another.
       const results = await Promise.allSettled([
@@ -820,6 +877,8 @@
       els.dbStatusBadge.className = 'db-badge db-mysql';
       els.dbStatusBadge.title = 'Connected to PHP + MySQL (coa_gam_system)';
       els.seedDbBtn.hidden = false;
+      els.seedDbBtn.textContent = 'Seed Sample DB';
+      els.seedDbBtn.title = 'Insert June 2026 sample records into MySQL';
       els.recordsModalSub.textContent = 'Connected to MySQL (coa_gam_system) — Save, update, load, search & delete';
       if (typeof count === 'number') {
         els.recordsCount.textContent = String(count);
@@ -829,7 +888,9 @@
       els.dbStatusBadge.textContent = 'Local Mode';
       els.dbStatusBadge.className = 'db-badge db-local';
       els.dbStatusBadge.title = 'Offline browser storage (run on localhost PHP + MySQL for DB sync)';
-      els.seedDbBtn.hidden = true;
+      els.seedDbBtn.hidden = false;
+      els.seedDbBtn.textContent = 'Seed Sample Records';
+      els.seedDbBtn.title = 'Restore all June 2026 sample records into browser storage';
       els.recordsModalSub.textContent = 'Offline Local Mode — Saved in browser storage';
       updateRecordsBadge();
     }
@@ -974,35 +1035,47 @@
     showToast('Updated record #' + loaded.id + ' in MySQL.', 'ok');
   }
 
-  async function seedAllSampleDataToDb() {
+  async function seedAllSampleDataToDb(options) {
     if (!appState.dbConnected) return;
-    const records = formsList
-      .filter((def) => Boolean(sampleMap[def.id]))
-      .map((def) => {
-        const state = mergeSampleIntoState(def, sampleMap[def.id]);
-        const ref =
-          state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo ||
-          state.serialNo || state.uacsCode || state.glCode || state.itemCode || state.stockNo || '';
-        const party =
-          state.supplier || state.payee || state.claimantName || state.accountTitle ||
-          state.accountOf || state.item || 'Various Payees';
-        const amt =
-          state.grandTotal || state.totalAmount || state.amountDue || state.totalSpent ||
-          state.totalDebit || state.endingBalance || '0';
-        return {
-          form_id: def.id,
-          appendix: def.appendix,
-          form_title: def.title,
-          record_label: suggestRecordLabel(def, state),
-          reference_no: ref,
-          entity_name: state.entityName || '',
-          fund_cluster: state.fundCluster || '',
-          payee_or_party: party,
-          record_date: state.date || state.periodCovered || '',
-          total_amount: amt,
-          data: state,
-        };
+    const silent = Boolean(options && options.silent);
+    const sourceList = sampleRecords.length
+      ? sampleRecords
+      : formsList
+          .filter((def) => Boolean(sampleMap[def.id]))
+          .map((def) => ({
+            formId: def.id,
+            label: null,
+            data: sampleMap[def.id],
+          }));
+
+    const records = [];
+    sourceList.forEach((item) => {
+      const def = getFormDef(item.formId);
+      if (!def) return;
+      const state = mergeSampleIntoState(def, item.data);
+      const ref =
+        state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo ||
+        state.serialNo || state.uacsCode || state.glCode || state.itemCode || state.stockNo || '';
+      const party =
+        state.supplier || state.payee || state.claimantName || state.accountTitle ||
+        state.accountOf || state.item || 'Various Payees';
+      const amt =
+        state.grandTotal || state.totalAmount || state.amountDue || state.totalSpent ||
+        state.totalDebit || state.endingBalance || '0';
+      records.push({
+        form_id: def.id,
+        appendix: def.appendix,
+        form_title: def.title,
+        record_label: item.label || suggestRecordLabel(def, state),
+        reference_no: ref,
+        entity_name: state.entityName || '',
+        fund_cluster: state.fundCluster || '',
+        payee_or_party: party,
+        record_date: state.date || state.periodCovered || '',
+        total_amount: amt,
+        data: state,
       });
+    });
 
     const res = await apiRequest('api/seed.php', {
       method: 'POST',
@@ -1010,7 +1083,12 @@
     });
     await fetchDbRecords();
     renderRecordsList();
-    showToast('Seeded ' + res.inserted + ' new record(s) (Total: ' + res.total_records + ').', 'ok');
+    if (appState.activeFormId === 'dashboard') {
+      renderDashboard();
+    }
+    if (!silent) {
+      showToast('Seeded ' + res.inserted + ' new record(s) (Total: ' + res.total_records + ').', 'ok');
+    }
   }
 
   function renderRecordsList() {
@@ -1071,11 +1149,13 @@
       .map(({ d, idx }) => {
         const def = getFormDef(d.formId);
         const label = def ? def.appendix + ' — ' + def.title : d.formId;
+        const amtRaw = (d.data && (d.data.amountDue || d.data.totalAmount)) || '';
+        const amtText = amtRaw ? ' &bull; ₱' + esc(String(amtRaw)) : '';
         return (
           '<div class="draft-item">' +
           '<div>' +
           '<div class="draft-meta-title">' + esc(d.name) + '</div>' +
-          '<div class="draft-meta-sub">' + esc(label) + ' &bull; ' + esc(d.savedAt) + '</div>' +
+          '<div class="draft-meta-sub">' + esc(label) + amtText + ' &bull; ' + esc(d.savedAt) + '</div>' +
           '</div>' +
           '<div class="draft-actions">' +
           '<button type="button" class="btn btn-secondary btn-sm" data-load-local="' + idx + '">Load</button>' +
@@ -1168,6 +1248,24 @@
         loadDbRecord(id)
           .catch((err) => showToast('Load failed: ' + err.message, 'error'))
           .finally(() => recordBtn.classList.remove('is-loading'));
+        return;
+      }
+
+      const localBtn = e.target.closest('[data-open-local-record]');
+      if (localBtn) {
+        const idx = Number(localBtn.getAttribute('data-open-local-record'));
+        const draft = appState.localDrafts[idx];
+        if (!draft || !getFormDef(draft.formId)) return;
+        const def = getFormDef(draft.formId);
+        appState.statesByForm[def.id] = Object.assign(
+          def.createInitialState(appState.defaults),
+          clone(draft.data)
+        );
+        appState.lockedByForm[def.id] = false;
+        appState.activeFormId = def.id;
+        persistStates();
+        renderActiveForm();
+        showToast('Loaded ' + draft.name + '.', 'ok');
       }
     });
 
@@ -1395,10 +1493,6 @@
     });
     els.recordsModal.addEventListener('click', (e) => {
       if (e.target === els.recordsModal) els.recordsModal.hidden = true;
-      const reportPreview = e.target.closest('[data-open-report-preview]');
-      if (reportPreview) {
-        window.open('assets/report-of-checks-issued.png', '_blank', 'noopener');
-      }
     });
 
     let searchTimer = null;
@@ -1453,7 +1547,15 @@
 
     els.seedDbBtn.addEventListener('click', async () => {
       try {
-        await seedAllSampleDataToDb();
+        if (appState.dbConnected) {
+          await seedAllSampleDataToDb();
+        } else {
+          seedLocalSampleRecords();
+          renderRecordsList();
+          if (appState.activeFormId === 'dashboard') {
+            renderDashboard();
+          }
+        }
       } catch (err) {
         showToast('Seed failed: ' + err.message, 'error');
       }
