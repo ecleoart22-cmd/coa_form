@@ -1,4 +1,4 @@
-(function (global) {
+﻿(function (global) {
   'use strict';
 
   const STORAGE_KEY_STATES = 'gam_forms_states_v1';
@@ -6,13 +6,16 @@
   const STORAGE_KEY_DEFAULTS = 'gam_forms_defaults_v1';
   const STORAGE_KEY_ACTIVE = 'gam_forms_active_id_v1';
   const STORAGE_KEY_LOCKED = 'gam_forms_locked_v1';
-  const STORAGE_KEY_SAMPLE_SEEDED = 'gam_forms_rci_2026_06_seeded_v1';
+  const STORAGE_KEY_SAMPLE_SEEDED = 'gam_forms_rci_2026_06_seeded_v4';
+  const STORAGE_KEY_DB_SEEDED = 'gam_forms_db_rci_seeded_v4';
 
   const KEPT_FORM_IDS = ['appendix61', 'appendix60', 'appendix32'];
   const DASHBOARD_FORM_IDS = KEPT_FORM_IDS;
   const formsList = (global.GAM_FORMS || []).filter((f) => KEPT_FORM_IDS.indexOf(f.id) !== -1);
   const sampleMap = global.GAM_SAMPLE_DATA || {};
   const sampleRecords = global.GAM_SAMPLE_RECORDS || [];
+  const sampleSets = global.GAM_SAMPLE_SETS || {};
+  const sampleCursorByForm = {};
   const { autoResizeTextarea, esc, formatNumberInputWithCaret, formatMoneyInput } = global.GamUtils;
 
   const els = {
@@ -38,6 +41,8 @@
     sideLoadSampleBtn: document.getElementById('sideLoadSampleBtn'),
     sideSaveRecordBtn: document.getElementById('sideSaveRecordBtn'),
     sidePrintBtn: document.getElementById('sidePrintBtn'),
+    exportExcelBtn: document.getElementById('exportExcelBtn'),
+    exportExcelRecordsBtn: document.getElementById('exportExcelRecordsBtn'),
     exportJsonBtn: document.getElementById('exportJsonBtn'),
     importJsonBtn: document.getElementById('importJsonBtn'),
     importFileInput: document.getElementById('importFileInput'),
@@ -61,6 +66,10 @@
     recordsSearchInput: document.getElementById('recordsSearchInput'),
     recordsFilterSelect: document.getElementById('recordsFilterSelect'),
     seedDbBtn: document.getElementById('seedDbBtn'),
+    recordsBreakdown: document.getElementById('recordsBreakdown'),
+    exportBackupBtn: document.getElementById('exportBackupBtn'),
+    exportCsvBtn: document.getElementById('exportCsvBtn'),
+    importRecordsBtn: document.getElementById('importRecordsBtn'),
     recordsList: document.getElementById('recordsList'),
   };
 
@@ -74,6 +83,7 @@
     lockedByForm: {},
     dbConnected: false,
     dbRecords: [],
+    dbAllRecords: [],
     loadedRecordByForm: {},
   };
 
@@ -125,23 +135,28 @@
     appState.statesByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_STATES), {});
     appState.localDrafts = safeJsonParse(localStorage.getItem(STORAGE_KEY_DRAFTS), []);
     appState.lockedByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_LOCKED), {});
-    delete appState.statesByForm.appendix35;
-    delete appState.lockedByForm.appendix35;
     const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
     if (savedActive && (savedActive === 'dashboard' || getFormDef(savedActive))) {
       appState.activeFormId = savedActive;
     }
 
+    const needsV4Upgrade = !localStorage.getItem(STORAGE_KEY_SAMPLE_SEEDED);
+
     formsList.forEach((def) => {
       const existing = appState.statesByForm[def.id];
       const hasEntries = existing && stateHasEntries(existing);
-      if ((!existing || !hasEntries) && sampleMap[def.id]) {
+      const nonEmptyRows = existing && Array.isArray(existing.items)
+        ? existing.items.filter((row) => Object.values(row || {}).some((v) => String(v || '').trim() !== '')).length
+        : 0;
+      const shouldUpgradeOldSample = needsV4Upgrade && !appState.lockedByForm[def.id] && nonEmptyRows < 5;
+      if ((!existing || !hasEntries || shouldUpgradeOldSample) && sampleMap[def.id]) {
         appState.statesByForm[def.id] = mergeSampleIntoState(def, sampleMap[def.id]);
       }
     });
 
-    if (!localStorage.getItem(STORAGE_KEY_SAMPLE_SEEDED) && sampleRecords.length) {
-      seedLocalSampleRecords({ silent: true });
+    if (needsV4Upgrade && sampleRecords.length) {
+      seedLocalSampleRecords({ silent: true, updateExisting: true });
+      writeStatesNow();
     }
 
     els.globalEntityName.value = appState.defaults.entityName || '';
@@ -150,22 +165,38 @@
 
   function seedLocalSampleRecords(options) {
     const silent = Boolean(options && options.silent);
-    const existingKeys = new Set(
-      appState.localDrafts.map((d) => String(d.formId || '') + '|' + String(d.name || ''))
-    );
+    const updateExisting = Boolean(options && options.updateExisting);
+    const existingIdxByKey = new Map();
+    appState.localDrafts.forEach((d, idx) => {
+      const k = String(d.formId || '') + '|' + String(d.name || '');
+      if (!existingIdxByKey.has(k)) existingIdxByKey.set(k, idx);
+    });
     let added = 0;
     for (let i = sampleRecords.length - 1; i >= 0; i--) {
       const rec = sampleRecords[i];
       const def = getFormDef(rec.formId);
       if (!def) continue;
       const key = def.id + '|' + rec.label;
-      if (existingKeys.has(key)) continue;
-      existingKeys.add(key);
+      const merged = mergeSampleIntoState(def, rec.data);
+      if (existingIdxByKey.has(key)) {
+        if (updateExisting) {
+          const existingIdx = existingIdxByKey.get(key);
+          appState.localDrafts[existingIdx] = {
+            name: rec.label,
+            formId: def.id,
+            savedAt: rec.savedAt || '06/2026',
+            data: merged,
+          };
+          added++;
+        }
+        continue;
+      }
+      existingIdxByKey.set(key, -1);
       appState.localDrafts.unshift({
         name: rec.label,
         formId: def.id,
         savedAt: rec.savedAt || '06/2026',
-        data: mergeSampleIntoState(def, rec.data),
+        data: merged,
       });
       added++;
     }
@@ -300,6 +331,15 @@
     return appState.statesByForm[def.id];
   }
 
+  function getActiveStateByFormId(formId) {
+    const def = getFormDef(formId);
+    if (!def) return null;
+    if (!appState.statesByForm[def.id]) {
+      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+    }
+    return appState.statesByForm[def.id];
+  }
+
   function isCurrentFormLocked() {
     return Boolean(appState.lockedByForm[appState.activeFormId]);
   }
@@ -396,7 +436,7 @@
     els.recordsFilterSelect.innerHTML =
       '<option value="">All Forms</option>' +
       formsList
-        .map((f) => '<option value="' + f.id + '">' + esc(f.appendix + ' — ' + f.title) + '</option>')
+        .map((f) => '<option value="' + f.id + '">' + esc(f.appendix + ' â€” ' + f.title) + '</option>')
         .join('');
   }
 
@@ -465,6 +505,14 @@
   }
 
   const FORM_VISUALS = {
+    appendix35: {
+      accent: 'slate',
+      desc: 'Track all issued checks, DV/ORS references, UACS codes, and grand totals.',
+      icon:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="3" y="4" width="18" height="16" rx="2"/>' +
+        '<path d="M3 9h18"/><path d="M7 13h4"/><path d="M7 16h10"/><path d="M14 13h3"/></svg>',
+    },
     appendix61: {
       accent: 'blue',
       desc: 'Issue purchase orders with supplier details, itemized costs, and signatories.',
@@ -576,8 +624,8 @@
       .map((d, idx) => ({ d, idx }))
       .filter(({ d }) => KEPT_FORM_IDS.indexOf(d.formId) !== -1);
     const recent = appState.dbConnected
-      ? appState.dbRecords.slice(0, 4)
-      : localVisible.slice(0, 4);
+      ? appState.dbRecords.slice(0, 6)
+      : localVisible.slice(0, 6);
     const recentTotal = appState.dbConnected ? appState.dbRecords.length : localVisible.length;
     const recentHtml = recent.length
       ? '<section class="dash-recent">' +
@@ -592,7 +640,7 @@
               const rec = item;
               const visual = getFormVisual(rec.form_id);
               const appendix = String(rec.appendix || '').replace('Appendix ', 'App. ');
-              const meta = [appendix, '#' + rec.id, rec.reference_no].filter(Boolean).join(' • ');
+              const meta = [appendix, '#' + rec.id, rec.reference_no].filter(Boolean).join(' â€¢ ');
               return (
                 '<button type="button" class="dash-recent-item dash-accent-' + visual.accent + '" data-open-record="' + esc(String(rec.id)) + '">' +
                 '<span class="dash-recent-icon">' + visual.icon + '</span>' +
@@ -608,8 +656,8 @@
             const def = getFormDef(d.formId);
             const visual = getFormVisual(d.formId);
             const appendix = def ? def.appendix.replace('Appendix ', 'App. ') : d.formId;
-            const amtRaw = (d.data && (d.data.amountDue || d.data.totalAmount)) || '';
-            const meta = [appendix, amtRaw ? '₱' + amtRaw : '', d.savedAt].filter(Boolean).join(' • ');
+            const amtRaw = (d.data && (d.data.grandTotal || d.data.amountDue || d.data.totalAmount || d.data.totalDebit)) || '';
+            const meta = [appendix, amtRaw ? 'â‚±' + amtRaw : '', d.savedAt].filter(Boolean).join(' â€¢ ');
             return (
               '<button type="button" class="dash-recent-item dash-accent-' + visual.accent + '" data-open-local-record="' + item.idx + '">' +
               '<span class="dash-recent-icon">' + visual.icon + '</span>' +
@@ -635,7 +683,7 @@
       '<div class="dash-date"><span class="dash-live-dot"></span>' + esc(today) + '</div>' +
       '</div>' +
       '<h2 class="dash-main-title">Document Dashboard</h2>' +
-      '<p class="dash-subtitle">' + esc(greeting) + ' — everything you need to prepare, review, and print official COA forms.</p>' +
+      '<p class="dash-subtitle">' + esc(greeting) + ' â€” everything you need to prepare, review, and print official COA forms.</p>' +
       '<div class="dash-stats">' +
       dashStat('Active forms', visibleForms.length, 'blue', 'Focused set', STAT_ICONS.forms) +
       dashStat('Saved records', recordCount, 'emerald', appState.dbConnected ? 'In database' : 'In browser', STAT_ICONS.records) +
@@ -816,7 +864,7 @@
     if (ref) parts.push(ref);
     if (party) parts.push(party);
     if (parts.length === 1) parts.push(new Date().toLocaleDateString());
-    return parts.join(' — ');
+    return parts.join(' â€” ');
   }
 
   async function apiRequest(url, options) {
@@ -839,9 +887,10 @@
       const res = await apiRequest('api/health.php');
       setDbMode(true, res.records);
 
-      if (res.records === 0 && sampleRecords.length) {
+      if (sampleRecords.length && (res.records === 0 || !localStorage.getItem(STORAGE_KEY_DB_SEEDED))) {
         try {
           await seedAllSampleDataToDb({ silent: true });
+          localStorage.setItem(STORAGE_KEY_DB_SEEDED, '1');
         } catch (_) {}
       }
 
@@ -879,7 +928,7 @@
       els.seedDbBtn.hidden = false;
       els.seedDbBtn.textContent = 'Seed Sample DB';
       els.seedDbBtn.title = 'Insert June 2026 sample records into MySQL';
-      els.recordsModalSub.textContent = 'Connected to MySQL (coa_gam_system) — Save, update, load, search & delete';
+      els.recordsModalSub.textContent = 'Connected to MySQL (coa_gam_system) â€” Save, update, load, search & delete';
       if (typeof count === 'number') {
         els.recordsCount.textContent = String(count);
       }
@@ -891,7 +940,7 @@
       els.seedDbBtn.hidden = false;
       els.seedDbBtn.textContent = 'Seed Sample Records';
       els.seedDbBtn.title = 'Restore all June 2026 sample records into browser storage';
-      els.recordsModalSub.textContent = 'Offline Local Mode — Saved in browser storage';
+      els.recordsModalSub.textContent = 'Offline Local Mode â€” Saved in browser storage';
       updateRecordsBadge();
     }
     updateSaveButtonLabel();
@@ -930,6 +979,7 @@
       (rec) => KEPT_FORM_IDS.indexOf(rec.form_id) !== -1
     );
     if (!q && !f) {
+      appState.dbAllRecords = appState.dbRecords.slice();
       els.recordsCount.textContent = String(appState.dbRecords.length);
       syncSideRecordsCount();
     }
@@ -1091,7 +1141,40 @@
     }
   }
 
+  function renderRecordsBreakdown() {
+    if (!els.recordsBreakdown) return;
+    const dbSource = appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords;
+    const source = appState.dbConnected
+      ? dbSource.map((r) => r.form_id)
+      : appState.localDrafts
+          .filter((d) => KEPT_FORM_IDS.indexOf(d.formId) !== -1)
+          .map((d) => d.formId);
+
+    const counts = {};
+    KEPT_FORM_IDS.forEach((id) => { counts[id] = 0; });
+    source.forEach((fid) => {
+      if (fid in counts) counts[fid]++;
+    });
+
+    const activeFilter = els.recordsFilterSelect.value;
+    const pills = [
+      '<button type="button" class="records-filter-pill' + (activeFilter === '' ? ' active' : '') + '" data-filter-form="">All (' + source.length + ')</button>',
+    ].concat(
+      formsList.map((f) => {
+        const shortLabel = f.appendix.replace('Appendix ', 'App. ');
+        const isActive = activeFilter === f.id;
+        return (
+          '<button type="button" class="records-filter-pill' + (isActive ? ' active' : '') + '" data-filter-form="' + esc(f.id) + '">' +
+          esc(shortLabel) + ' (' + (counts[f.id] || 0) + ')' +
+          '</button>'
+        );
+      })
+    );
+    els.recordsBreakdown.innerHTML = pills.join('');
+  }
+
   function renderRecordsList() {
+    renderRecordsBreakdown();
     if (appState.dbConnected) {
       const list = appState.dbRecords;
       if (!list.length) {
@@ -1102,7 +1185,7 @@
       els.recordsList.innerHTML = list
         .map((rec) => {
           const amtNum = Number(rec.total_amount || 0);
-          const amtText = amtNum > 0 ? ' &bull; ₱' + amtNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+          const amtText = amtNum > 0 ? ' &bull; â‚±' + amtNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
           return (
             '<div class="draft-item">' +
             '<div>' +
@@ -1148,9 +1231,9 @@
     els.recordsList.innerHTML = filtered
       .map(({ d, idx }) => {
         const def = getFormDef(d.formId);
-        const label = def ? def.appendix + ' — ' + def.title : d.formId;
-        const amtRaw = (d.data && (d.data.amountDue || d.data.totalAmount)) || '';
-        const amtText = amtRaw ? ' &bull; ₱' + esc(String(amtRaw)) : '';
+        const label = def ? def.appendix + ' â€” ' + def.title : d.formId;
+        const amtRaw = (d.data && (d.data.grandTotal || d.data.amountDue || d.data.totalAmount || d.data.totalDebit)) || '';
+        const amtText = amtRaw ? ' &bull; â‚±' + esc(String(amtRaw)) : '';
         return (
           '<div class="draft-item">' +
           '<div>' +
@@ -1235,11 +1318,6 @@
         return;
       }
 
-      const openRecordsBtn = e.target.closest('[data-open-records]');
-      if (openRecordsBtn) {
-        openRecordsModal(false);
-        return;
-      }
 
       const recordBtn = e.target.closest('[data-open-record]');
       if (recordBtn) {
@@ -1293,8 +1371,39 @@
     });
 
     els.loadSampleBtn.addEventListener('click', () => {
+      if (appState.activeFormId === 'dashboard') {
+        formsList.forEach((def) => {
+          if (!appState.lockedByForm[def.id] && sampleMap[def.id]) {
+            appState.statesByForm[def.id] = mergeSampleIntoState(def, sampleMap[def.id]);
+            delete appState.loadedRecordByForm[def.id];
+          }
+        });
+        if (!appState.dbConnected && sampleRecords.length) {
+          seedLocalSampleRecords({ silent: true, updateExisting: true });
+        }
+        persistStates();
+        renderDashboard();
+        flashSaved('Samples Loaded');
+        showToast('Loaded 5-row sample data across all ' + formsList.length + ' forms & Records.', 'ok');
+        return;
+      }
+
       if (isCurrentFormLocked()) return;
       const def = getActiveFormDef();
+      const sets = Array.isArray(sampleSets[def.id]) && sampleSets[def.id].length ? sampleSets[def.id] : null;
+      if (sets) {
+        const nextIdx = ((sampleCursorByForm[def.id] ?? -1) + 1) % sets.length;
+        sampleCursorByForm[def.id] = nextIdx;
+        const chosen = sets[nextIdx];
+        appState.statesByForm[def.id] = mergeSampleIntoState(def, chosen.data);
+        delete appState.loadedRecordByForm[def.id];
+        persistStates();
+        renderActiveForm();
+        flashSaved('Sample ' + (nextIdx + 1) + '/' + sets.length);
+        showToast('Loaded Sample ' + (nextIdx + 1) + ' of ' + sets.length + ': ' + chosen.label, 'ok');
+        return;
+      }
+
       const sample = sampleMap[def.id];
       if (!sample) {
         showToast('No sample preset found for ' + def.appendix, 'warn');
@@ -1417,7 +1526,6 @@
 
     if (els.sideLoadSampleBtn) {
       els.sideLoadSampleBtn.addEventListener('click', () => {
-        if (!requireOpenForm()) return;
         closeSidebarOnMobile();
         els.loadSampleBtn.click();
       });
@@ -1439,26 +1547,466 @@
       });
     }
 
-    els.exportJsonBtn.addEventListener('click', () => {
+    function downloadTextFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvCell(val) {
+      const s = String(val === null || val === undefined ? '' : val);
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function downloadBlob(filename, blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function excelStamp() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function formColumns(def) {
+      if (def.id === 'appendix35') return [
+        { key: 'checkDate', label: 'Check Date' },
+        { key: 'serialNo', label: 'Check Serial No.' },
+        { key: 'dvPayrollNo', label: 'DV/Payroll No.' },
+        { key: 'orsBursNo', label: 'ORS/BURS No.' },
+        { key: 'payee', label: 'Payee' },
+        { key: 'uacsCode', label: 'UACS Code' },
+        { key: 'natureOfPayment', label: 'Nature of Payment' },
+        { key: 'amount', label: 'Amount', type: 'money' },
+      ];
+      if (def.id === 'appendix61') return [
+        { key: 'stockProperty', label: 'Stock/Property No.' },
+        { key: 'unit', label: 'Unit' },
+        { key: 'description', label: 'Description' },
+        { key: 'quantity', label: 'Quantity', type: 'qty' },
+        { key: 'unitCost', label: 'Unit Cost', type: 'money' },
+        { key: 'amount', label: 'Amount', type: 'money' },
+      ];
+      if (def.id === 'appendix60') return [
+        { key: 'stockNo', label: 'Stock No.' },
+        { key: 'unit', label: 'Unit' },
+        { key: 'description', label: 'Item Description' },
+        { key: 'quantity', label: 'Quantity', type: 'qty' },
+        { key: 'unitCost', label: 'Unit Cost', type: 'money' },
+        { key: 'totalCost', label: 'Total Cost', type: 'money' },
+      ];
+      if (def.id === 'appendix32') return [
+        { key: 'particulars', label: 'Particulars' },
+        { key: 'rc', label: 'Responsibility Center' },
+        { key: 'mfoPap', label: 'MFO/PAP' },
+        { key: 'amount', label: 'Amount', type: 'money' },
+      ];
+
+      const sampleRow = def.rowFactory ? def.rowFactory() : {};
+      return Object.keys(sampleRow).map((k) => ({ key: k, label: k }));
+    }
+
+    function buildFormSheet(def, state, titleOverride) {
+      const cols = formColumns(def);
+      const items = Array.isArray(state.items) ? state.items : [];
+      const rows = items.map((row) => {
+        const obj = {};
+        cols.forEach((c) => { obj[c.key] = row ? row[c.key] : ''; });
+        return obj;
+      });
+      return {
+        name: def.appendix + ' ' + def.title,
+        titleLines: [
+          titleOverride || (def.appendix + ' - ' + def.title),
+          'Entity: ' + (state.entityName || appState.defaults.entityName || '') + '    Fund Cluster: ' + (state.fundCluster || appState.defaults.fundCluster || ''),
+        ],
+        columns: cols,
+        rows: rows,
+        totalRow: true,
+        totalLabel: 'Total / Grand Total',
+      };
+    }
+
+    function exportCurrentFormExcel() {
+      if (appState.activeFormId === 'dashboard') {
+        exportAllFormsWorkbook();
+        return;
+      }
       const def = getActiveFormDef();
+      const state = getActiveState();
+      if (!window.GamExcel || !window.GamExcel.buildXlsxBlob) {
+        showToast('Excel module not loaded. Refresh the page (Ctrl + F5).', 'error');
+        return;
+      }
+      const sheet = buildFormSheet(def, state);
+      const blob = window.GamExcel.buildXlsxBlob([sheet]);
+      const ref = String(state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo || '').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'');
+      downloadBlob(def.id + (ref ? '-' + ref : '') + '-' + excelStamp() + '.xlsx', blob);
+      showToast('Exported ' + def.appendix + ' to Excel (.xlsx).', 'ok');
+    }
+
+    function exportAllFormsWorkbook() {
+      if (!window.GamExcel || !window.GamExcel.buildXlsxBlob) {
+        showToast('Excel module not loaded. Refresh the page (Ctrl + F5).', 'error');
+        return;
+      }
+      const sheets = formsList.map((def) => {
+        const state = getActiveStateByFormId(def.id) || def.createInitialState(appState.defaults);
+        return buildFormSheet(def, state);
+      });
+      sheets.unshift({
+        name: 'Summary',
+        titleLines: ['COA GAM Forms System - Workbook Export', 'Exported: ' + new Date().toLocaleString()],
+        columns: [
+          { key: 'appendix', label: 'Appendix' },
+          { key: 'title', label: 'Form Title' },
+          { key: 'rows', label: 'Item Rows', type: 'qty' },
+          { key: 'total', label: 'Total/Amount', type: 'money' },
+        ],
+        rows: formsList.map((def) => {
+          const s = getActiveStateByFormId(def.id) || {};
+          const items = Array.isArray(s.items) ? s.items : [];
+          return { appendix: def.appendix, title: def.title, rows: items.length, total: s.grandTotal || s.totalAmount || s.amountDue || s.totalDebit || '' };
+        }),
+        totalRow: false,
+      });
+      const blob = window.GamExcel.buildXlsxBlob(sheets);
+      downloadBlob('coa-gam-forms-workbook-' + excelStamp() + '.xlsx', blob);
+      showToast('Exported Excel workbook (' + (sheets.length - 1) + ' forms).', 'ok');
+    }
+
+    function exportRecordsExcel() {
+      if (!window.GamExcel || !window.GamExcel.buildXlsxBlob) {
+        showToast('Excel module not loaded. Refresh the page (Ctrl + F5).', 'error');
+        return;
+      }
+      const f = els.recordsFilterSelect.value;
+      const q = els.recordsSearchInput.value.trim().toLowerCase();
+      let rows;
+      if (appState.dbConnected) {
+        rows = appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords;
+        rows = rows.filter((r) => (!f || r.form_id === f) && (!q || JSON.stringify(r).toLowerCase().includes(q)))
+          .map((r) => ({ label:r.record_label, appendix:r.appendix, title:r.form_title, ref:r.reference_no, party:r.payee_or_party, date:r.record_date, amount:r.total_amount }));
+      } else {
+        rows = appState.localDrafts
+          .filter((d) => KEPT_FORM_IDS.indexOf(d.formId) !== -1)
+          .filter((d) => (!f || d.formId === f) && (!q || (d.name||'').toLowerCase().includes(q) || JSON.stringify(d.data||{}).toLowerCase().includes(q)))
+          .map((d) => {
+            const def = getFormDef(d.formId); const data = d.data || {};
+            return { label:d.name, appendix:def?def.appendix:d.formId, title:def?def.title:'', ref:data.reportNo||data.poNo||data.prNo||data.dvNo||data.jevNo||'', party:data.supplier||data.payee||data.officeSection||'', date:data.date||data.periodCovered||d.savedAt||'', amount:data.grandTotal||data.amountDue||data.totalAmount||data.totalDebit||'' };
+          });
+      }
+      const blob = window.GamExcel.buildXlsxBlob([{
+        name: 'Saved Records',
+        titleLines: ['COA GAM System - Saved Records', 'Exported: ' + new Date().toLocaleString()],
+        columns: [
+          { key:'label', label:'Record Label' },
+          { key:'appendix', label:'Appendix' },
+          { key:'title', label:'Form Title' },
+          { key:'ref', label:'Reference No.' },
+          { key:'party', label:'Payee / Party' },
+          { key:'date', label:'Date / Period' },
+          { key:'amount', label:'Amount', type:'money' },
+        ],
+        rows,
+        totalRow: true,
+        totalLabel: 'TOTAL',
+      }]);
+      downloadBlob('coa-gam-records-' + excelStamp() + '.xlsx', blob);
+      showToast('Exported ' + rows.length + ' record(s) to Excel.', 'ok');
+    }
+
+    function parseCsvLines(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQuotes) {
+          if (ch === '"' && clean[i + 1] === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          row.push(cell);
+          cell = '';
+        } else if (ch === '\r' || ch === '\n') {
+          if (ch === '\r' && clean[i + 1] === '\n') i++;
+          row.push(cell);
+          if (row.some((v) => v.trim() !== '')) rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell);
+        if (row.some((v) => v.trim() !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function detectFormIdFromData(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      if (obj.reportNo || obj.bankAccountNo || (Array.isArray(obj.items) && obj.items[0] && ('serialNo' in obj.items[0] || 'dvPayrollNo' in obj.items[0]))) {
+        return 'appendix35';
+      }
+      if (obj.poNo || obj.supplier) return 'appendix61';
+      if (obj.prNo || obj.officeSection) return 'appendix60';
+      if (obj.dvNo || obj.payee || obj.accountingRows) return 'appendix32';
+
+      return null;
+    }
+
+    async function exportFullBackup() {
+      let exportedRecords = [];
+      if (appState.dbConnected) {
+        const list = appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords;
+        const full = await Promise.all(
+          list.map((r) => apiRequest('api/forms.php?id=' + r.id).catch(() => null))
+        );
+        exportedRecords = full
+          .filter((res) => res && res.record)
+          .map((res) => ({
+            formId: res.record.form_id,
+            label: res.record.record_label,
+            savedAt: res.record.record_date || res.record.updated_at || '',
+            data: res.record.data || {},
+          }));
+      } else {
+        exportedRecords = appState.localDrafts
+          .filter((d) => KEPT_FORM_IDS.indexOf(d.formId) !== -1)
+          .map((d) => clone(d));
+      }
+
+      const payload = {
+        type: 'nexus-gam-backup',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        defaults: appState.defaults,
+        statesByForm: appState.statesByForm,
+        records: exportedRecords,
+      };
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadTextFile('nexus-gam-backup-' + stamp + '.json', JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Exported full backup (' + exportedRecords.length + ' records & all forms).', 'ok');
+    }
+
+    function exportRecordsCsv() {
+      const f = els.recordsFilterSelect.value;
+      const q = els.recordsSearchInput.value.trim().toLowerCase();
+      let rows;
+      if (appState.dbConnected) {
+        rows = appState.dbRecords.map((r) => ({
+          label: r.record_label,
+          appendix: r.appendix,
+          title: r.form_title,
+          ref: r.reference_no,
+          party: r.payee_or_party,
+          date: r.record_date,
+          amount: r.total_amount,
+        }));
+      } else {
+        rows = appState.localDrafts
+          .filter((d) => {
+            if (KEPT_FORM_IDS.indexOf(d.formId) === -1) return false;
+            if (f && d.formId !== f) return false;
+            if (!q) return true;
+            return (d.name || '').toLowerCase().includes(q) || JSON.stringify(d.data || {}).toLowerCase().includes(q);
+          })
+          .map((d) => {
+            const def = getFormDef(d.formId);
+            const data = d.data || {};
+            return {
+              label: d.name,
+              appendix: def ? def.appendix : d.formId,
+              title: def ? def.title : '',
+              ref: data.reportNo || data.poNo || data.prNo || data.dvNo || data.jevNo || '',
+              party: data.supplier || data.payee || data.officeSection || '',
+              date: data.date || data.periodCovered || d.savedAt || '',
+              amount: data.grandTotal || data.amountDue || data.totalAmount || data.totalDebit || '',
+            };
+          });
+      }
+
+      const header = ['Record Label', 'Appendix', 'Form Title', 'Reference No.', 'Payee / Party', 'Date / Period', 'Amount'];
+      const lines = [header.map(csvCell).join(',')].concat(
+        rows.map((r) => [r.label, r.appendix, r.title, r.ref, r.party, r.date, r.amount].map(csvCell).join(','))
+      );
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadTextFile('nexus-gam-records-' + stamp + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+      showToast('Exported ' + rows.length + ' record(s) to CSV for Excel.', 'ok');
+    }
+
+    async function saveImportedRecordEntry(def, state, label) {
+      if (appState.dbConnected) {
+        await apiRequest('api/forms.php', {
+          method: 'POST',
+          body: JSON.stringify({
+            form_id: def.id,
+            appendix: def.appendix,
+            form_title: def.title,
+            record_label: label,
+            data: state,
+          }),
+        });
+        await fetchDbRecords();
+      } else {
+        const exists = appState.localDrafts.some((d) => d.formId === def.id && d.name === label);
+        if (!exists) {
+          appState.localDrafts.unshift({
+            name: label,
+            formId: def.id,
+            savedAt: state.date || new Date().toLocaleDateString(),
+            data: clone(state),
+          });
+          persistLocalDrafts();
+        }
+      }
+    }
+
+    async function importBatchRecords(recordsArray) {
+      let importedCount = 0;
+      if (appState.dbConnected) {
+        const payloadRecords = [];
+        recordsArray.forEach((rec) => {
+          const fid = rec.formId || rec.form_id;
+          const def = getFormDef(fid);
+          if (!def) return;
+          const state = mergeSampleIntoState(def, rec.data || {});
+          const ref = state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo || '';
+          const party = state.supplier || state.payee || state.officeSection || 'Various Payees';
+          const amt = state.grandTotal || state.totalAmount || state.amountDue || state.totalDebit || '0';
+          payloadRecords.push({
+            form_id: def.id,
+            appendix: def.appendix,
+            form_title: def.title,
+            record_label: rec.label || rec.name || rec.record_label || suggestRecordLabel(def, state),
+            reference_no: ref,
+            entity_name: state.entityName || '',
+            fund_cluster: state.fundCluster || '',
+            payee_or_party: party,
+            record_date: state.date || state.periodCovered || '',
+            total_amount: amt,
+            data: state,
+          });
+        });
+        if (payloadRecords.length) {
+          const res = await apiRequest('api/seed.php', {
+            method: 'POST',
+            body: JSON.stringify({ records: payloadRecords }),
+          });
+          importedCount = Number(res.inserted || 0);
+          await fetchDbRecords();
+        }
+      } else {
+        const existingKeys = new Set(
+          appState.localDrafts.map((d) => String(d.formId || '') + '|' + String(d.name || ''))
+        );
+        for (let i = recordsArray.length - 1; i >= 0; i--) {
+          const rec = recordsArray[i];
+          const fid = rec.formId || rec.form_id;
+          const def = getFormDef(fid);
+          if (!def) continue;
+          const state = mergeSampleIntoState(def, rec.data || {});
+          const label = rec.label || rec.name || rec.record_label || suggestRecordLabel(def, state);
+          const key = def.id + '|' + label;
+          if (existingKeys.has(key)) continue;
+          existingKeys.add(key);
+          appState.localDrafts.unshift({
+            name: label,
+            formId: def.id,
+            savedAt: rec.savedAt || state.date || new Date().toLocaleDateString(),
+            data: state,
+          });
+          importedCount++;
+        }
+        if (importedCount > 0) persistLocalDrafts();
+      }
+      return importedCount;
+    }
+
+    if (els.exportExcelBtn) {
+      els.exportExcelBtn.addEventListener('click', () => {
+        try {
+          exportCurrentFormExcel();
+        } catch (err) {
+          showToast('Excel export failed: ' + err.message, 'error');
+        }
+      });
+    }
+
+    if (els.exportExcelRecordsBtn) {
+      els.exportExcelRecordsBtn.addEventListener('click', () => {
+        try {
+          exportRecordsExcel();
+        } catch (err) {
+          showToast('Excel export failed: ' + err.message, 'error');
+        }
+      });
+    }
+
+    els.exportJsonBtn.addEventListener('click', () => {
+      if (appState.activeFormId === 'dashboard') {
+        exportFullBackup().catch((err) => showToast('Export failed: ' + err.message, 'error'));
+        return;
+      }
+      const def = getActiveFormDef();
+      const state = getActiveState();
       const payload = {
         formId: def.id,
         appendix: def.appendix,
         title: def.title,
         exportedAt: new Date().toISOString(),
-        data: getActiveState(),
+        data: state,
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = def.id + '-' + new Date().toISOString().slice(0, 10) + '.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      const refSlug = String(state.reportNo || state.poNo || state.prNo || state.dvNo || state.jevNo || '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const filename = def.id + (refSlug ? '-' + refSlug : '') + '-' + new Date().toISOString().slice(0, 10) + '.json';
+      downloadTextFile(filename, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('Exported ' + def.appendix + ' (' + def.title + ') as JSON for backup or sharing.', 'ok');
     });
 
+    if (els.exportBackupBtn) {
+      els.exportBackupBtn.addEventListener('click', () => {
+        exportFullBackup().catch((err) => showToast('Backup export failed: ' + err.message, 'error'));
+      });
+    }
+
+    if (els.exportCsvBtn) {
+      els.exportCsvBtn.addEventListener('click', () => {
+        exportRecordsCsv();
+      });
+    }
+
+    if (els.importRecordsBtn) {
+      els.importRecordsBtn.addEventListener('click', () => {
+        els.importFileInput.value = '';
+        els.importFileInput.click();
+      });
+    }
+
     els.importJsonBtn.addEventListener('click', () => {
-      if (isCurrentFormLocked()) return;
+      if (appState.activeFormId !== 'dashboard' && isCurrentFormLocked()) return;
       els.importFileInput.value = '';
       els.importFileInput.click();
     });
@@ -1466,25 +2014,140 @@
     els.importFileInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      const isExcel = /\.(xlsx|xlsm|xltx|xltm)$/i.test(file.name);
+      const isCsv = /\.csv$/i.test(file.name);
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
-          const parsed = JSON.parse(String(reader.result));
-          const targetId = parsed.formId && getFormDef(parsed.formId) ? parsed.formId : appState.activeFormId;
+          let rows = null;
+          let text = '';
+          if (isExcel) {
+            if (!window.GamExcel || !window.GamExcel.parseXlsxFile) throw new Error('Excel module not loaded. Refresh the page (Ctrl + F5).');
+            const wb = await window.GamExcel.parseXlsxFile(reader.result);
+            const sheet = (wb.sheets || []).find((sh) => (sh.rows || []).some((r) => (r || []).some((c) => String(c||'').trim() !== ''))) || (wb.sheets || [])[0];
+            rows = (sheet && sheet.rows) ? sheet.rows : [];
+          } else {
+            text = String(reader.result || '');
+          }
+          if (rows || isCsv) {
+            if (!rows) rows = parseCsvLines(text);
+            if (rows.length < 2) throw new Error('File has no data rows.');
+            let headerIdx = 0;
+            for (let i = 0; i < Math.min(rows.length, 10); i++) {
+              const joined = (rows[i] || []).join(' ').toLowerCase();
+              if (joined.includes('payee') || joined.includes('amount') || joined.includes('particular') || joined.includes('serial') || joined.includes('description') || joined.includes('check') || joined.includes('quantity')) { headerIdx = i; break; }
+            }
+            const headers = (rows[headerIdx] || []).map((h) => String(h || '').trim().toLowerCase());
+            const bodyRows = rows.slice(headerIdx + 1).filter((r) => (r || []).some((c) => String(c||'').trim() !== ''));
+
+            if (headers.some((h) => h.includes('serial') || h.includes('dv/payroll') || h.includes('uacs'))) {
+              const def = getFormDef('appendix35');
+              const state = mergeSampleIntoState(def, {
+                entityName: appState.defaults.entityName || 'Agusan del Sur State University',
+                fundCluster: appState.defaults.fundCluster || 'MDS Current',
+                reportNo: file.name.replace(/\.csv$/i, ''),
+                items: bodyRows.map((cols) => ({
+                  checkDate: cols[0] || '',
+                  serialNo: cols[1] || '',
+                  dvPayrollNo: cols[2] || '',
+                  orsBursNo: cols[3] || '',
+                  payee: cols[4] || '',
+                  uacsCode: cols[5] || '',
+                  natureOfPayment: cols[6] || '',
+                  amount: cols[7] || '',
+                })),
+              });
+              appState.statesByForm.appendix35 = state;
+              appState.lockedByForm.appendix35 = false;
+              appState.activeFormId = 'appendix35';
+              persistStates();
+              await saveImportedRecordEntry(def, state, 'Imported CSV â€” ' + file.name.replace(/\.csv$/i, ''));
+              renderActiveForm();
+              if (!els.recordsModal.hidden) renderRecordsList();
+              showToast('Imported ' + bodyRows.length + ' row(s) from CSV into Appendix 35 & Records.', 'ok');
+              return;
+            }
+
+            if (appState.activeFormId === 'dashboard') {
+              throw new Error('Open a form first, then import the CSV/Excel data into it.');
+            }
+            const def = getActiveFormDef();
+            const state = getActiveState();
+            if (Array.isArray(state.items)) {
+              state.items = bodyRows.map((cols) => {
+                const row = def.rowFactory();
+                Object.keys(row).forEach((key, idx) => {
+                  row[key] = cols[idx] !== undefined ? cols[idx] : '';
+                });
+                return row;
+              });
+              if (typeof def.recalculate === 'function') def.recalculate(state);
+              persistStates();
+              renderActiveForm();
+              showToast('Imported ' + bodyRows.length + ' CSV row(s) into ' + def.appendix + '.', 'ok');
+              return;
+            }
+            throw new Error('Active form does not accept CSV rows.');
+          }
+
+          const parsed = JSON.parse(String(reader.result || ''));
+
+          // 1. Full system backup or records list bundle
+          const backupList = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed.records)
+              ? parsed.records
+              : null;
+
+          if (parsed && (parsed.type === 'nexus-gam-backup' || parsed.statesByForm || backupList)) {
+            if (parsed.defaults && typeof parsed.defaults === 'object') {
+              appState.defaults = Object.assign(appState.defaults, parsed.defaults);
+              els.globalEntityName.value = appState.defaults.entityName || '';
+              els.globalFundCluster.value = appState.defaults.fundCluster || '';
+              persistDefaults();
+            }
+            if (parsed.statesByForm && typeof parsed.statesByForm === 'object') {
+              formsList.forEach((def) => {
+                if (parsed.statesByForm[def.id]) {
+                  appState.statesByForm[def.id] = mergeSampleIntoState(def, parsed.statesByForm[def.id]);
+                  appState.lockedByForm[def.id] = false;
+                }
+              });
+              persistStates();
+            }
+            const added = backupList ? await importBatchRecords(backupList) : 0;
+            renderActiveForm();
+            if (!els.recordsModal.hidden) renderRecordsList();
+            showToast('Imported backup (' + added + ' new record(s) added to Records).', 'ok');
+            return;
+          }
+
+          // 2. Single form JSON (wrapped { formId, data } or raw legacy form JSON)
+          const rawData = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          let targetId = parsed.formId && getFormDef(parsed.formId) ? parsed.formId : detectFormIdFromData(rawData);
+          if (!targetId && appState.activeFormId !== 'dashboard' && getFormDef(appState.activeFormId)) {
+            targetId = appState.activeFormId;
+          }
           const def = getFormDef(targetId);
-          const fresh = def.createInitialState(appState.defaults);
-          appState.statesByForm[targetId] = Object.assign(fresh, parsed.data || {});
-          appState.lockedByForm[targetId] = false;
-          delete appState.loadedRecordByForm[targetId];
-          appState.activeFormId = targetId;
+          if (!def) {
+            throw new Error('Could not recognize which form this JSON belongs to.');
+          }
+
+          const merged = mergeSampleIntoState(def, rawData);
+          appState.statesByForm[def.id] = merged;
+          appState.lockedByForm[def.id] = false;
+          delete appState.loadedRecordByForm[def.id];
+          appState.activeFormId = def.id;
           persistStates();
+          await saveImportedRecordEntry(def, merged, 'Imported â€” ' + suggestRecordLabel(def, merged));
           renderActiveForm();
-          showToast('Imported JSON into ' + def.appendix + '.', 'ok');
+          if (!els.recordsModal.hidden) renderRecordsList();
+          showToast('Imported into ' + def.appendix + ' and saved to Records.', 'ok');
         } catch (err) {
-          showToast('Invalid JSON form file: ' + err.message, 'error');
+          showToast('Import failed: ' + err.message, 'error');
         }
       };
-      reader.readAsText(file);
+            if (isExcel) reader.readAsArrayBuffer(file); else reader.readAsText(file);
     });
 
     els.recordsBtn.addEventListener('click', () => openRecordsModal(false));
@@ -1492,7 +2155,19 @@
       els.recordsModal.hidden = true;
     });
     els.recordsModal.addEventListener('click', (e) => {
-      if (e.target === els.recordsModal) els.recordsModal.hidden = true;
+      if (e.target === els.recordsModal) {
+        els.recordsModal.hidden = true;
+        return;
+      }
+      const pill = e.target.closest('[data-filter-form]');
+      if (pill) {
+        els.recordsFilterSelect.value = pill.getAttribute('data-filter-form') || '';
+        if (appState.dbConnected) {
+          fetchDbRecords().then(renderRecordsList).catch(() => {});
+        } else {
+          renderRecordsList();
+        }
+      }
     });
 
     let searchTimer = null;
@@ -1635,3 +2310,5 @@
 
   init();
 })(window);
+
+

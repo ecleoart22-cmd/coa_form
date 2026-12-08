@@ -278,8 +278,47 @@
     },
   ];
 
+  function splitFiveAmounts(totalNum) {
+    const t = Math.round(Number(totalNum) || 0);
+    const a = Math.round((t * 0.35) / 100) * 100 || Math.floor(t * 0.35);
+    const b = Math.round((t * 0.25) / 100) * 100 || Math.floor(t * 0.25);
+    const c = Math.round((t * 0.20) / 100) * 100 || Math.floor(t * 0.20);
+    const d = Math.round((t * 0.12) / 100) * 100 || Math.floor(t * 0.12);
+    const e = t - (a + b + c + d);
+    return [a, b, c, d, e];
+  }
+
   function buildDvSample(row, idx) {
     const jevSeq = String(401 + idx).padStart(4, '0');
+    const matchedPo = typeof PO_PRESETS !== 'undefined'
+      ? PO_PRESETS.find((p) => p.checkNo === row.checkNo)
+      : null;
+
+    let boxAItems;
+    if (matchedPo && Array.isArray(matchedPo.items) && matchedPo.items.length >= 5) {
+      boxAItems = matchedPo.items.map((it) => ({
+        particulars: it.description + ' (' + it.quantity + ' ' + it.unit + ' @ ₱' + Number(it.unitCost).toLocaleString('en-US') + ')',
+        rc: row.rc,
+        mfoPap: row.mfoPap,
+        amount: String(Number(it.quantity) * Number(it.unitCost)),
+      }));
+    } else {
+      const parts = splitFiveAmounts(row.amount);
+      const labels = [
+        row.nature + ' — Tranche / Personnel Group A (Check #' + row.checkNo + ')',
+        row.nature + ' — Tranche / Personnel Group B',
+        row.nature + ' — Tranche / Personnel Group C',
+        row.nature + ' — Statutory / Supplemental Allocation',
+        row.nature + ' — Final Adjustment & Clearance (ORS ' + row.orsBursNo + ')',
+      ];
+      boxAItems = parts.map((amt, i) => ({
+        particulars: labels[i],
+        rc: row.rc,
+        mfoPap: row.mfoPap,
+        amount: String(amt),
+      }));
+    }
+
     return {
       entityName: ENTITY_NAME,
       fundCluster: FUND_CLUSTER,
@@ -294,16 +333,7 @@
       tinEmployeeNo: row.tin,
       orsBursNo: row.orsBursNo,
       address: row.address,
-      items: [
-        {
-          particulars: row.nature + ' (Check #' + row.checkNo + ')',
-          rc: row.rc,
-          mfoPap: row.mfoPap,
-          amount: row.amount,
-        },
-        { particulars: '', rc: '', mfoPap: '', amount: '' },
-        { particulars: '', rc: '', mfoPap: '', amount: '' },
-      ],
+      items: boxAItems,
       supervisorInfo: 'CARLOS A. REYES — Administrative Officer IV',
       accountingRows: [
         { accountTitle: row.accountTitle, uacsCode: row.uacsCode, debit: row.amount, credit: '' },
@@ -351,7 +381,11 @@
       rcc: '10-001-01',
       purpose: 'Service Rings for Retirees (CY 2026 Loyalty & Retirement Awardees) — PO#26-05-265A / Ck#1004.',
       items: [
-        { stockProperty: 'AW-2026-01', unit: 'pc', description: 'Service Ring for Retirees, 14K Gold-Plated Official University Seal (Ref: Ck#1004 / DV 26-06-0782)', quantity: '20', unitCost: '4550', amount: '' },
+        { stockProperty: 'AW-2026-01', unit: 'pc', description: '14K Gold-Plated Service Ring — 25-Year Retiree Awardees', quantity: '6', unitCost: '4800', amount: '' },
+        { stockProperty: 'AW-2026-02', unit: 'pc', description: '14K Gold-Plated Service Ring — 20-Year Retiree Awardees', quantity: '8', unitCost: '4500', amount: '' },
+        { stockProperty: 'AW-2026-03', unit: 'pc', description: '14K Gold-Plated Service Ring — 15-Year Retiree Awardees', quantity: '6', unitCost: '3500', amount: '' },
+        { stockProperty: 'AW-2026-04', unit: 'set', description: 'Custom Laser Seal Engraving & Velvet Presentation Cases', quantity: '20', unitCost: '160', amount: '' },
+        { stockProperty: 'SVC-2026-04', unit: 'lot', description: 'Insured Courier Delivery & Assay Certification (PO#26-05-265A)', quantity: '1', unitCost: '2000', amount: '' },
       ],
     },
     {
@@ -374,7 +408,11 @@
       rcc: '10-001-02',
       purpose: 'Catering services for official university conferences, planning workshops, and institutional activities (PO#26-03-102 / Ck#1006).',
       items: [
-        { stockProperty: 'CAT-2026-01', unit: 'pax', description: 'Full-Day Catering Services (Meals & Snacks for Institutional Conference — Ref: Ck#1006 / DV 26-06-0781)', quantity: '174', unitCost: '600', amount: '' },
+        { stockProperty: 'CAT-2026-01A', unit: 'pax', description: 'Plated Buffet Lunch for Institutional Conference (Ref: Ck#1006)', quantity: '120', unitCost: '450', amount: '' },
+        { stockProperty: 'CAT-2026-01B', unit: 'pax', description: 'Morning Snacks & Coffee Service', quantity: '120', unitCost: '150', amount: '' },
+        { stockProperty: 'CAT-2026-01C', unit: 'pax', description: 'Afternoon Snacks & Refreshments', quantity: '120', unitCost: '150', amount: '' },
+        { stockProperty: 'CAT-2026-01D', unit: 'pax', description: 'VIP Guests & Resource Speakers Special Meals', quantity: '12', unitCost: '700', amount: '' },
+        { stockProperty: 'CAT-2026-01E', unit: 'lot', description: 'Banquet Hall Setup, Tableware & Service Crew', quantity: '1', unitCost: '6000', amount: '' },
       ],
     },
     {
@@ -395,9 +433,13 @@
       prDate: '05/14/2026',
       officeSection: 'Supply & Property Management Unit',
       rcc: '10-001-02',
-      purpose: 'Procurement of energy-efficient inverter refrigerator for laboratory and pantry operations (PO#26-05-220 / Ck#1007).',
+      purpose: 'Procurement of energy-efficient inverter refrigerator and power protection accessories (PO#26-05-220 / Ck#1007).',
       items: [
-        { stockProperty: 'EQ-2026-014', unit: 'unit', description: 'Refrigerator Inverter, 12 cu.ft., Two-Door No-Frost, Energy Efficient (Ref: Ck#1007 / DV 26-06-0793)', quantity: '1', unitCost: '41200', amount: '' },
+        { stockProperty: 'EQ-2026-014', unit: 'unit', description: 'Refrigerator Inverter, 12 cu.ft., Two-Door No-Frost (Ref: Ck#1007 / DV 26-06-0793)', quantity: '1', unitCost: '32500', amount: '' },
+        { stockProperty: 'EQ-2026-015', unit: 'pc', description: 'Heavy Duty Automatic Voltage Regulator, 1500VA Servo-Motor Type', quantity: '1', unitCost: '2800', amount: '' },
+        { stockProperty: 'EQ-2026-016', unit: 'pc', description: 'Industrial Surge Protector Power Strip, 6-Outlet with Breaker', quantity: '2', unitCost: '950', amount: '' },
+        { stockProperty: 'EQ-2026-017', unit: 'pc', description: 'Stainless Steel Anti-Vibration Refrigerator Stand', quantity: '1', unitCost: '2000', amount: '' },
+        { stockProperty: 'SVC-2026-01', unit: 'lot', description: 'Delivery, Installation, Calibration & 2-Year Warranty Commissioning', quantity: '1', unitCost: '2000', amount: '' },
       ],
     },
     {
@@ -420,7 +462,11 @@
       rcc: '10-001-01',
       purpose: 'Catering services for official TESDA assessment and accreditation visit (PO#26-05-263 / Ck#1008).',
       items: [
-        { stockProperty: 'CAT-2026-02', unit: 'pax', description: 'Catering Services for TESDA Visit (Meals & Refreshments — Ref: Ck#1008 / DV 26-06-0780)', quantity: '10', unitCost: '200', amount: '' },
+        { stockProperty: 'CAT-2026-02A', unit: 'pax', description: 'Working Lunch Box for TESDA Assessors (Ref: Ck#1008)', quantity: '5', unitCost: '160', amount: '' },
+        { stockProperty: 'CAT-2026-02B', unit: 'pax', description: 'AM Snacks & Brewed Coffee', quantity: '5', unitCost: '100', amount: '' },
+        { stockProperty: 'CAT-2026-02C', unit: 'pax', description: 'PM Snacks & Refreshments', quantity: '5', unitCost: '80', amount: '' },
+        { stockProperty: 'CAT-2026-02D', unit: 'btl', description: 'Bottled Mineral Water & Juice Pack', quantity: '5', unitCost: '40', amount: '' },
+        { stockProperty: 'CAT-2026-02E', unit: 'lot', description: 'Serving Packaging & Delivery Fee', quantity: '1', unitCost: '100', amount: '' },
       ],
     },
     {
@@ -443,7 +489,11 @@
       rcc: '10-001-01',
       purpose: "Catering services for 2026 Women's Month symposium and committee sessions (PO#26-03-107 / Ck#1009).",
       items: [
-        { stockProperty: 'CAT-2026-03', unit: 'pax', description: "Catering Services for 2026 Women's Month (Ref: Ck#1009 / DV 26-06-0783)", quantity: '20', unitCost: '215', amount: '' },
+        { stockProperty: 'CAT-2026-03A', unit: 'pax', description: "Lunch Packs for 2026 Women's Month Committee (Ref: Ck#1009)", quantity: '10', unitCost: '220', amount: '' },
+        { stockProperty: 'CAT-2026-03B', unit: 'pax', description: 'AM Pastries & Hot Beverages', quantity: '10', unitCost: '90', amount: '' },
+        { stockProperty: 'CAT-2026-03C', unit: 'pax', description: 'PM Snacks & Iced Tea', quantity: '10', unitCost: '60', amount: '' },
+        { stockProperty: 'CAT-2026-03D', unit: 'btl', description: 'Distilled Water & Utensil Pack', quantity: '10', unitCost: '40', amount: '' },
+        { stockProperty: 'CAT-2026-03E', unit: 'lot', description: 'Buffet Table Service & Delivery', quantity: '1', unitCost: '200', amount: '' },
       ],
     },
     {
@@ -466,9 +516,11 @@
       rcc: '10-001-03',
       purpose: 'Replacement engine parts for preventive maintenance and repair of service vehicle assigned to field monitoring (PO#26-04-151 / Ck#1013).',
       items: [
-        { stockProperty: 'SP-0101', unit: 'set', description: 'Engine Overhaul Gasket Set (Diesel Utility Vehicle)', quantity: '2', unitCost: '4500', amount: '' },
-        { stockProperty: 'SP-0104', unit: 'pc', description: 'Fuel Injector Nozzle Assembly', quantity: '4', unitCost: '1850', amount: '' },
-        { stockProperty: 'SP-0109', unit: 'pc', description: 'Heavy Duty Timing Belt & Tensioner Kit', quantity: '1', unitCost: '3700', amount: '' },
+        { stockProperty: 'SP-0101', unit: 'set', description: 'Engine Overhaul Gasket Set (Diesel Utility Vehicle)', quantity: '2', unitCost: '4000', amount: '' },
+        { stockProperty: 'SP-0104', unit: 'pc', description: 'Fuel Injector Nozzle Assembly', quantity: '4', unitCost: '1500', amount: '' },
+        { stockProperty: 'SP-0109', unit: 'pc', description: 'Heavy Duty Timing Belt & Tensioner Kit', quantity: '1', unitCost: '2900', amount: '' },
+        { stockProperty: 'SP-0112', unit: 'set', description: 'Diesel Oil & Fuel Filter Maintenance Kit', quantity: '2', unitCost: '1000', amount: '' },
+        { stockProperty: 'SP-0115', unit: 'btl', description: 'Radiator Coolant Concentrate & Alternator Drive Belt', quantity: '2', unitCost: '600', amount: '' },
       ],
     },
     {
@@ -491,7 +543,11 @@
       rcc: '10-001-01',
       purpose: "Catering services for 2026 Women's Month culminating celebration (PO#26-03-106 / Ck#1014).",
       items: [
-        { stockProperty: 'CAT-2026-04', unit: 'pax', description: "Catering Services for 2026 Women's Month Culmination (Ref: Ck#1014 / DV 26-06-0787)", quantity: '107', unitCost: '400', amount: '' },
+        { stockProperty: 'CAT-2026-04A', unit: 'pax', description: "Main Lunch Catering for 2026 Women's Month Culmination (Ref: Ck#1014)", quantity: '80', unitCost: '280', amount: '' },
+        { stockProperty: 'CAT-2026-04B', unit: 'pax', description: 'Morning Snacks & Refreshments', quantity: '80', unitCost: '100', amount: '' },
+        { stockProperty: 'CAT-2026-04C', unit: 'pax', description: 'Afternoon Snacks & Dessert', quantity: '80', unitCost: '90', amount: '' },
+        { stockProperty: 'CAT-2026-04D', unit: 'btl', description: 'Drinking Water & Beverage Station', quantity: '80', unitCost: '40', amount: '' },
+        { stockProperty: 'CAT-2026-04E', unit: 'lot', description: 'Gymnasium Buffet Setup & Catering Staff', quantity: '1', unitCost: '2000', amount: '' },
       ],
     },
   ];
@@ -548,10 +604,97 @@
     };
   }
 
+  function buildRciSample(subsetChecks, reportNoSuffix, periodLabel) {
+    const list = Array.isArray(subsetChecks) && subsetChecks.length ? subsetChecks : RCI_CHECKS;
+    const total = list.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    return {
+      periodCovered: periodLabel || 'June 1-30, 2026',
+      entityName: ENTITY_NAME,
+      fundCluster: FUND_CLUSTER,
+      bankAccountNo: '2452-9000-00',
+      reportNo: '2026-06-06' + (reportNoSuffix || ''),
+      sheetNo: '1',
+      items: list.map((row) => ({
+        checkDate: row.date.replace(/^0/, '').replace(/\/0(\d)/g, '/$1'),
+        serialNo: row.checkNo,
+        dvPayrollNo: row.dvNo,
+        orsBursNo: row.orsBursNo,
+        payee: row.payee,
+        uacsCode: row.uacsCode,
+        natureOfPayment: row.nature,
+        amount: row.amount,
+      })),
+      grandTotal: total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      certifierName: 'MARIA CLARA D. SANTOS',
+      certifierPosition: 'Cashier III / Disbursing Officer',
+    };
+  }
+
+  function buildFeaturedDvSample() {
+    const base = buildDvSample(RCI_CHECKS[3], 3);
+    base.items = [
+      { particulars: '14K Gold-Plated Service Rings — 25-Year Retiree Awardees (6 pcs @ ₱4,800)', rc: '10-001-01', mfoPap: '310100100001000', amount: '28800' },
+      { particulars: '14K Gold-Plated Service Rings — 20-Year Retiree Awardees (8 pcs @ ₱4,500)', rc: '10-001-01', mfoPap: '310100100001000', amount: '36000' },
+      { particulars: '14K Gold-Plated Service Rings — 15-Year Retiree Awardees (6 pcs @ ₱3,500)', rc: '10-001-01', mfoPap: '310100100001000', amount: '21000' },
+      { particulars: 'Custom Laser Seal Engraving & Velvet Presentation Cases (20 sets)', rc: '10-001-01', mfoPap: '310100100001000', amount: '3200' },
+      { particulars: 'Insured Courier Delivery & Assay Certification (PO#26-05-265A / Ck#1004)', rc: '10-001-01', mfoPap: '310100100001000', amount: '2000' },
+    ];
+    return base;
+  }
+
+  function buildJevSample(jevNo, date, subsetChecks) {
+    const rows = subsetChecks.map((r) => ({
+      rc: r.rc,
+      accountsExplanation: r.accountTitle + ' (Ck#' + r.checkNo + ' ' + r.payee + ' — ' + r.nature + ')',
+      uacsCode: r.uacsCode || '20201010-00',
+      debit: r.amount,
+      credit: '',
+    }));
+    if (subsetChecks.length === 3) {
+      const firstTwo = Number(subsetChecks[0].amount) + Number(subsetChecks[1].amount);
+      const third = Number(subsetChecks[2].amount);
+      rows.push({
+        rc: '10-001-01',
+        accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Checks #' + subsetChecks[0].checkNo + '–#' + subsetChecks[1].checkNo + ')',
+        uacsCode: '10104040-00',
+        debit: '',
+        credit: String(firstTwo),
+      });
+      rows.push({
+        rc: '10-001-01',
+        accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Check #' + subsetChecks[2].checkNo + ')',
+        uacsCode: '10104040-00',
+        debit: '',
+        credit: String(third),
+      });
+    } else {
+      const total = subsetChecks.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const firstCk = subsetChecks[0].checkNo;
+      const lastCk = subsetChecks[subsetChecks.length - 1].checkNo;
+      rows.push({
+        rc: '10-001-01',
+        accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Checks #' + firstCk + '–#' + lastCk + ')',
+        uacsCode: '10104040-00',
+        debit: '',
+        credit: String(total),
+      });
+    }
+    return {
+      entityName: ENTITY_NAME,
+      fundCluster: FUND_CLUSTER,
+      jevNo: jevNo,
+      date: date,
+      items: rows,
+      preparedBy: 'ANA LIZA M. CRUZ',
+      certifiedBy: 'ELENA R. VILLANUEVA, CPA',
+    };
+  }
+
   const SAMPLE_DATA = {
-    appendix61: buildPoSample(PO_PRESETS[2]), // PO#26-05-220 Emcorrect, Inc. (41,200)
-    appendix60: buildPrSample(PO_PRESETS[5]), // PR#26-04-089 Engine Parts (20,100)
-    appendix32: buildDvSample(RCI_CHECKS[3], 3), // DV#26-06-0782 Suarez Sister Metal Arts (91,000)
+    appendix35: buildRciSample(),
+    appendix61: buildPoSample(PO_PRESETS[2]), // PO#26-05-220 Emcorrect, Inc. (5 rows = 41,200)
+    appendix60: buildPrSample(PO_PRESETS[5]), // PR#26-04-089 Engine Parts (5 rows = 20,100)
+    appendix32: buildFeaturedDvSample(),    // DV#26-06-0782 Suarez Sister Metal Arts (5 rows = 91,000)
 
     appendix36: {
       entityName: ENTITY_NAME,
@@ -559,10 +702,11 @@
       jevNo: '2026-06-0418',
       date: '06/13/2026',
       items: [
-        { rc: '10-001-02', accountsExplanation: 'Other Supplies and Materials Expenses (PO#26-03-102 Bora bora Resort Catering Services)', uacsCode: '50203990-00', debit: '104400', credit: '' },
-        { rc: '10-001-02', accountsExplanation: 'Other Maintenance and Operating Expenses (PO#26-05-220 Emcorrect, Inc. Refrigerator Inverter)', uacsCode: '50207020-00', debit: '41200', credit: '' },
-        { rc: '10-001-02', accountsExplanation: 'Advances for Operating Expenses (Jake Yacapin - Farm Tractor Operator, Soybean Project)', uacsCode: '19901010-00', debit: '13500', credit: '' },
-        { rc: '10-001-02', accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Checks #1005-#1007)', uacsCode: '10104040-00', debit: '', credit: '159100' },
+        { rc: '10-001-02', accountsExplanation: 'Advances for Operating Expenses (Ck#1005 Jake Yacapin - Farm Tractor Operator)', uacsCode: '50207020-00', debit: '13500', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Other Supplies and Materials Expenses (Ck#1006 Bora bora Resort Catering Services)', uacsCode: '50203990-00', debit: '104400', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Other Maintenance and Operating Expenses (Ck#1007 Emcorrect Refrigerator Inverter)', uacsCode: '50207020-00', debit: '41200', credit: '' },
+        { rc: '10-001-02', accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Checks #1005–#1006)', uacsCode: '10104040-00', debit: '', credit: '117900' },
+        { rc: '10-001-02', accountsExplanation: 'Cash - Modified Disbursement System (MDS), Regular (Check #1007)', uacsCode: '10104040-00', debit: '', credit: '41200' },
       ],
       preparedBy: 'ANA LIZA M. CRUZ',
       certifiedBy: 'ELENA R. VILLANUEVA, CPA',
@@ -663,14 +807,45 @@
     },
   };
 
-  // All 32 sample records generated from the June 1–30, 2026 Report of Checks Issued (#1001–#1018)
+  // 42 sample records across all 5 active forms from the June 1–30, 2026 Report of Checks Issued (#1001–#1018)
   const SAMPLE_RECORDS = [
+    // 5 Report of Checks Issued (Appendix 35) records: Full month + 4 batch sheets
+    {
+      formId: 'appendix35',
+      label: 'RCI 2026-06-06 — Full Month June 1–30, 2026 (18 Checks)',
+      savedAt: '06/30/2026',
+      data: buildRciSample(),
+    },
+    {
+      formId: 'appendix35',
+      label: 'RCI 2026-06-06-B1 — Batch 1: Checks #1001–#1005 (June 4–13)',
+      savedAt: '06/13/2026',
+      data: buildRciSample(RCI_CHECKS.slice(0, 5), '-B1', 'June 4-13, 2026'),
+    },
+    {
+      formId: 'appendix35',
+      label: 'RCI 2026-06-06-B2 — Batch 2: Checks #1005–#1009 (June 13)',
+      savedAt: '06/13/2026',
+      data: buildRciSample(RCI_CHECKS.slice(4, 9), '-B2', 'June 13, 2026'),
+    },
+    {
+      formId: 'appendix35',
+      label: 'RCI 2026-06-06-B3 — Batch 3: Checks #1010–#1014 (June 18)',
+      savedAt: '06/18/2026',
+      data: buildRciSample(RCI_CHECKS.slice(9, 14), '-B3', 'June 18, 2026'),
+    },
+    {
+      formId: 'appendix35',
+      label: 'RCI 2026-06-06-B4 — Batch 4: Checks #1014–#1018 (June 18–20)',
+      savedAt: '06/20/2026',
+      data: buildRciSample(RCI_CHECKS.slice(13, 18), '-B4', 'June 18-20, 2026'),
+    },
     // 18 Disbursement Vouchers (Checks #1001 to #1018)
     ...RCI_CHECKS.map((row, idx) => ({
       formId: 'appendix32',
       label: 'DV #' + row.dvNo + ' (Ck#' + row.checkNo + ') — ' + row.payee,
       savedAt: row.date,
-      data: buildDvSample(row, idx),
+      data: idx === 3 ? buildFeaturedDvSample() : buildDvSample(row, idx),
     })),
     // 7 Purchase Orders referenced in the Report of Checks Issued
     ...PO_PRESETS.map((p) => ({
@@ -686,8 +861,46 @@
       savedAt: p.prDate,
       data: buildPrSample(p),
     })),
+    // 5 Journal Entry Vouchers (Appendix 36) covering all 18 checks
+    {
+      formId: 'appendix36',
+      label: 'JEV #2026-06-0410 — Checks #1001–#1004 (June 4–5)',
+      savedAt: '06/05/2026',
+      data: buildJevSample('2026-06-0410', '06/05/2026', RCI_CHECKS.slice(0, 4)),
+    },
+    {
+      formId: 'appendix36',
+      label: 'JEV #2026-06-0418 — Checks #1005–#1007 (June 13)',
+      savedAt: '06/13/2026',
+      data: buildJevSample('2026-06-0418', '06/13/2026', RCI_CHECKS.slice(4, 7)),
+    },
+    {
+      formId: 'appendix36',
+      label: 'JEV #2026-06-0421 — Checks #1008–#1010 (June 13–18)',
+      savedAt: '06/18/2026',
+      data: buildJevSample('2026-06-0421', '06/18/2026', RCI_CHECKS.slice(7, 10)),
+    },
+    {
+      formId: 'appendix36',
+      label: 'JEV #2026-06-0429 — Checks #1011–#1014 (June 18)',
+      savedAt: '06/18/2026',
+      data: buildJevSample('2026-06-0429', '06/18/2026', RCI_CHECKS.slice(10, 14)),
+    },
+    {
+      formId: 'appendix36',
+      label: 'JEV #2026-06-0435 — Checks #1015–#1018 (June 20)',
+      savedAt: '06/20/2026',
+      data: buildJevSample('2026-06-0435', '06/20/2026', RCI_CHECKS.slice(14, 18)),
+    },
   ];
+
+  const SAMPLE_SETS = SAMPLE_RECORDS.reduce((acc, rec) => {
+    if (!acc[rec.formId]) acc[rec.formId] = [];
+    acc[rec.formId].push({ label: rec.label, data: rec.data });
+    return acc;
+  }, {});
 
   global.GAM_SAMPLE_DATA = SAMPLE_DATA;
   global.GAM_SAMPLE_RECORDS = SAMPLE_RECORDS;
+  global.GAM_SAMPLE_SETS = SAMPLE_SETS;
 })(window);

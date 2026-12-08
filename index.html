@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexus GAM — Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261207g" />
+  <title>Nexus GAM â€” Government Accounting Forms</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261210b" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -133,14 +133,15 @@
           </div>
 
           <div class="toolbar-group">
-            <button class="btn btn-accent btn-sm" id="loadSampleBtn" type="button" title="Populate current form with June 2026 sample data">Load Sample</button>
+            <button class="btn btn-accent btn-sm" id="loadSampleBtn" type="button" title="Cycle through 5+ sample datasets for this form (or populate all forms from Dashboard)">Load Sample</button>
             <button class="btn btn-success btn-sm" id="saveRecordBtn" type="button" title="Save or update current form in database">Save to DB</button>
             <button class="btn btn-secondary btn-sm" id="recordsBtn" type="button" title="Search, load, update, or delete saved records">
               Records <span class="badge-count" id="recordsCount">0</span>
             </button>
-            <button class="btn btn-secondary btn-sm" id="exportJsonBtn" type="button" title="Download form data as JSON">Export</button>
-            <button class="btn btn-secondary btn-sm" id="importJsonBtn" type="button" title="Load form data from JSON">Import</button>
-            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+            <button class="btn btn-excel btn-sm" id="exportExcelBtn" type="button" title="Export current form (or Full Multi-Sheet Workbook from Dashboard) as Microsoft Excel (.xlsx)">Excel</button>
+            <button class="btn btn-secondary btn-sm" id="exportJsonBtn" type="button" title="Export current form as JSON (or Full System Backup from Dashboard)">Export</button>
+            <button class="btn btn-secondary btn-sm" id="importJsonBtn" type="button" title="Import Microsoft Excel (.xlsx / .xls), CSV, form JSON, or backup JSON into form &amp; Records">Import</button>
+            <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden />
             <button class="btn btn-danger-outline btn-sm" id="clearFormBtn" type="button" title="Clear all fields in current form">Clear</button>
             <button class="btn btn-warning btn-sm" id="unlockEditBtn" type="button" title="Lock / Unlock form for editing">Lock</button>
             <button class="btn btn-primary btn-sm" id="printPdfBtn" type="button" title="Lock form and Print / Save as PDF (Ctrl+P)">
@@ -182,7 +183,17 @@
           <select id="recordsFilterSelect">
             <option value="">All Forms</option>
           </select>
-          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" title="Insert all June 2026 Report of Checks Issued sample records">Seed Sample Records</button>
+          <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" title="Insert sample records into the system">Seed Sample Records</button>
+        </div>
+
+        <div class="records-transfer-row">
+          <div class="records-breakdown" id="recordsBreakdown"></div>
+          <div class="records-transfer-actions">
+            <button class="btn btn-excel btn-sm" id="exportExcelRecordsBtn" type="button" title="Export all saved records &amp; forms as a multi-sheet Microsoft Excel (.xlsx) workbook">Export Excel (.xlsx)</button>
+            <button class="btn btn-secondary btn-sm" id="exportBackupBtn" type="button" title="Export all forms and saved records as a portable JSON backup">Export Backup</button>
+            <button class="btn btn-secondary btn-sm" id="exportCsvBtn" type="button" title="Export filtered records summary as CSV">Export CSV</button>
+            <button class="btn btn-accent btn-sm" id="importRecordsBtn" type="button" title="Import Excel (.xlsx/.xls), CSV, JSON backup, or form JSON into Records">Import File</button>
+          </div>
         </div>
 
         <div class="drafts-list" id="recordsList"></div>
@@ -190,9 +201,12 @@
     </div>
   </div>
 
-  <script src="js/utils.js?v=20261207g2"></script>
-  <script src="js/forms.js?v=20261207g2"></script>
-  <script src="js/sample-data.js?v=20261207g2"></script>
-  <script src="js/app.js?v=20261207g2"></script>
+  <script src="js/utils.js?v=20261210b"></script>
+  <script src="js/forms.js?v=20261210b"></script>
+  <script src="js/sample-data.js?v=20261210b"></script>
+  <script src="js/excel.js?v=20261210b"></script>
+  <script src="js/app.js?v=20261210b"></script>
 </body>
 </html>
+
+

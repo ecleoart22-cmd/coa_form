@@ -1,4 +1,4 @@
-(function (global) {
+﻿(function (global) {
   'use strict';
 
   const { esc, parseNum, formatMoney, formatQty, formatNumberInput, formatMoneyInput, amountToPesoWords } = global.GamUtils;
@@ -165,7 +165,7 @@
         state.totalAmountWords = hasItems && total > 0 ? amountToPesoWords(total) : '';
       }
       return hasItems
-        ? { type: 'info', text: 'Purchase Order Total: ₱' + formatMoney(total) }
+        ? { type: 'info', text: 'Purchase Order Total: â‚±' + formatMoney(total) }
         : null;
     },
     render(state, autoCalc) {
@@ -357,7 +357,7 @@
         }
       });
       return hasItems
-        ? { type: 'info', text: 'Purchase Request Total Estimated Cost: ₱' + formatMoney(total) }
+        ? { type: 'info', text: 'Purchase Request Total Estimated Cost: â‚±' + formatMoney(total) }
         : null;
     },
     render(state, autoCalc) {
@@ -395,7 +395,7 @@
         '<col style="width:15%" />' +
         '<col class="row-action-col no-print" />' +
         '</colgroup>' +
-        '<tbody>' +
+        '<thead>' +
         '<tr>' +
         '<td rowspan="2" colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label">Office/Section :</span>' + renderTextInput('officeSection', state.officeSection, { className: 'line-input' }) + '</div>' +
@@ -414,8 +414,6 @@
         '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
-        '</tbody>' +
-        '<thead>' +
         '<tr class="section-heavy-top section-heavy-bottom">' +
         '<th>Stock/<br/>Property No.</th>' +
         '<th>Unit</th>' +
@@ -567,7 +565,7 @@
       }
       return {
         type: 'info',
-        text: 'Ending Balance: ' + formatQty(runningQty) + ' | Moving Avg Unit Cost: ₱' + formatMoney(runningUnit) + ' | Total Value: ₱' + formatMoney(runningTotal),
+        text: 'Ending Balance: ' + formatQty(runningQty) + ' | Moving Avg Unit Cost: â‚±' + formatMoney(runningUnit) + ' | Total Value: â‚±' + formatMoney(runningTotal),
       };
     },
     render(state, autoCalc) {
@@ -839,17 +837,17 @@
           state.toBeReimbursed = formatMoney(net);
           return {
             type: 'info',
-            text: 'Total Spent: ₱' + formatMoney(totalSpent) + ' | Amount to be Reimbursed: ₱' + formatMoney(net),
+            text: 'Total Spent: â‚±' + formatMoney(totalSpent) + ' | Amount to be Reimbursed: â‚±' + formatMoney(net),
           };
         } else if (net < 0) {
           state.toBeReimbursed = '0.00';
           return {
             type: 'warn',
-            text: 'Total Spent: ₱' + formatMoney(totalSpent) + ' | Unliquidated Balance to Refund: ₱' + formatMoney(Math.abs(net)),
+            text: 'Total Spent: â‚±' + formatMoney(totalSpent) + ' | Unliquidated Balance to Refund: â‚±' + formatMoney(Math.abs(net)),
           };
         } else {
           state.toBeReimbursed = '0.00';
-          return { type: 'ok', text: 'Liquidation Balanced (₱0.00 remaining).' };
+          return { type: 'ok', text: 'Liquidation Balanced (â‚±0.00 remaining).' };
         }
       }
       state.toBeReimbursed = '';
@@ -1038,7 +1036,7 @@
       state.endingBalance = hasData ? formatMoney(runningBal) : '';
 
       return hasData
-        ? { type: 'info', text: 'Totals — Debit: ₱' + formatMoney(totalDebit) + ' | Credit: ₱' + formatMoney(totalCredit) + ' | Ending Balance: ₱' + formatMoney(runningBal) }
+        ? { type: 'info', text: 'Totals â€” Debit: â‚±' + formatMoney(totalDebit) + ' | Credit: â‚±' + formatMoney(totalCredit) + ' | Ending Balance: â‚±' + formatMoney(runningBal) }
         : null;
     },
     render(state, autoCalc) {
@@ -1164,11 +1162,11 @@
       if (!hasData) return null;
       const diff = Math.abs(totalDr - totalCr);
       if (diff < 0.005) {
-        return { type: 'ok', text: 'JEV Balanced: Total Debit = Total Credit = ₱' + formatMoney(totalDr) };
+        return { type: 'ok', text: 'JEV Balanced: Total Debit = Total Credit = â‚±' + formatMoney(totalDr) };
       }
       return {
         type: 'warn',
-        text: 'Out of Balance by ₱' + formatMoney(diff) + ' (Debit: ₱' + formatMoney(totalDr) + ' vs Credit: ₱' + formatMoney(totalCr) + ')',
+        text: 'Out of Balance by â‚±' + formatMoney(diff) + ' (Debit: â‚±' + formatMoney(totalDr) + ' vs Credit: â‚±' + formatMoney(totalCr) + ')',
       };
     },
     render(state, autoCalc) {
@@ -1364,15 +1362,15 @@
         if (diff < 0.005) {
           return {
             type: 'ok',
-            text: (hasAmt ? 'Amount Due: ₱' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Balanced (₱' + formatMoney(drTotal) + ')',
+            text: (hasAmt ? 'Amount Due: â‚±' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Balanced (â‚±' + formatMoney(drTotal) + ')',
           };
         }
         return {
           type: 'warn',
-          text: (hasAmt ? 'Amount Due: ₱' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Out of Balance by ₱' + formatMoney(diff),
+          text: (hasAmt ? 'Amount Due: â‚±' + formatMoney(amountDue) + ' | ' : '') + 'Box B Accounting Entry Out of Balance by â‚±' + formatMoney(diff),
         };
       }
-      return hasAmt ? { type: 'info', text: 'Amount Due: ₱' + formatMoney(amountDue) } : null;
+      return hasAmt ? { type: 'info', text: 'Amount Due: â‚±' + formatMoney(amountDue) } : null;
     },
     render(state, autoCalc) {
       const itemsHtml = state.items
@@ -1641,7 +1639,7 @@
       state.endingBalance = hasData ? formatMoney(runningBal) : '';
 
       return hasData
-        ? { type: 'info', text: 'Totals — Debit: ₱' + formatMoney(totalDebit) + ' | Credit: ₱' + formatMoney(totalCredit) + ' | Ending Balance: ₱' + formatMoney(runningBal) }
+        ? { type: 'info', text: 'Totals â€” Debit: â‚±' + formatMoney(totalDebit) + ' | Credit: â‚±' + formatMoney(totalCredit) + ' | Ending Balance: â‚±' + formatMoney(runningBal) }
         : null;
     },
     render(state, autoCalc) {
@@ -1727,11 +1725,175 @@
     },
   };
 
+  const appendix35 = {
+    id: 'appendix35',
+    appendix: 'Appendix 35',
+    title: 'Report of Checks Issued',
+    category: 'Cash & Treasury',
+    defaultPaper: 'A4',
+    defaultOrientation: 'landscape',
+    rowFactory: () => ({
+      checkDate: '',
+      serialNo: '',
+      dvPayrollNo: '',
+      orsBursNo: '',
+      payee: '',
+      uacsCode: '',
+      natureOfPayment: '',
+      amount: '',
+    }),
+    createInitialState(defaults) {
+      return {
+        periodCovered: '',
+        entityName: (defaults && defaults.entityName) || '',
+        fundCluster: (defaults && defaults.fundCluster) || '',
+        bankAccountNo: '',
+        reportNo: '',
+        sheetNo: '1',
+        items: makeRows(10, appendix35.rowFactory),
+        grandTotal: '',
+        certifierName: '',
+        certifierPosition: 'Cashier III / Disbursing Officer',
+      };
+    },
+    recalculate(state) {
+      let total = 0;
+      let count = 0;
+      state.items.forEach((row) => {
+        const amt = parseNum(row.amount);
+        if (amt !== null) {
+          total += amt;
+          count++;
+        }
+      });
+      state.grandTotal = count > 0 ? formatMoney(total) : '';
+      return count > 0
+        ? {
+            type: 'ok',
+            text:
+              'Report of Checks Issued Grand Total: â‚±' +
+              formatMoney(total) +
+              ' (' +
+              count +
+              ' check' +
+              (count === 1 ? '' : 's') +
+              ')',
+          }
+        : null;
+    },
+    render(state, autoCalc) {
+      const serials = state.items
+        .map((r) => String((r && r.serialNo) || '').trim())
+        .filter(Boolean);
+      const firstSerial = serials.length ? serials[0] : '______';
+      const lastSerial = serials.length ? serials[serials.length - 1] : '______';
+
+      const rowsHtml = state.items
+        .map((row, idx) => {
+          return (
+            '<tr>' +
+            '<td>' + renderTextInput('items.' + idx + '.checkDate', row.checkDate, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.serialNo', row.serialNo, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.dvPayrollNo', row.dvPayrollNo, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.orsBursNo', row.orsBursNo, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.payee', row.payee) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.uacsCode', row.uacsCode, { className: 'center' }) + '</td>' +
+            '<td>' + renderTextarea('items.' + idx + '.natureOfPayment', row.natureOfPayment) + '</td>' +
+            '<td>' + renderTextInput('items.' + idx + '.amount', row.amount, { className: 'right' }) + '</td>' +
+            renderRowDelete('items', idx) +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      return (
+        '<div class="coa-form compact-form appendix35-form">' +
+        '<div class="coa-appendix-tag">Appendix 35</div>' +
+        '<div class="coa-title">REPORT OF CHECKS ISSUED</div>' +
+        '<div class="coa-subtitle-center" style="display:flex;justify-content:center;align-items:baseline;gap:6px;">' +
+        '<span>Period Covered:</span>' +
+        '<span style="width:200px;display:inline-block;">' +
+        renderTextInput('periodCovered', state.periodCovered, { className: 'line-input center bold', placeholder: 'e.g. June 1-30, 2026' }) +
+        '</span>' +
+        '</div>' +
+        '<div class="unboxed-meta">' +
+        '<div class="meta-left">' +
+        '<div class="field-row"><span class="field-label"><strong>Entity Name :</strong></span>' + renderTextInput('entityName', state.entityName, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Fund Cluster :</strong></span>' + renderTextInput('fundCluster', state.fundCluster, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Bank Name/Account No. :</strong></span>' + renderTextInput('bankAccountNo', state.bankAccountNo, { className: 'line-input bold' }) + '</div>' +
+        '</div>' +
+        '<div class="meta-right">' +
+        '<div class="field-row"><span class="field-label"><strong>Report No.:</strong></span>' + renderTextInput('reportNo', state.reportNo, { className: 'line-input bold' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>Sheet No.:</strong></span>' + renderTextInput('sheetNo', state.sheetNo, { className: 'line-input bold' }) + '</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="subtable-toolbar no-print">' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-add-table="items">+ Add Check Row</button>' +
+        '</div>' +
+        '<table class="coa-table thick-outer">' +
+        '<colgroup>' +
+        '<col style="width:8%" />' +
+        '<col style="width:7%" />' +
+        '<col style="width:10%" />' +
+        '<col style="width:11%" />' +
+        '<col style="width:17%" />' +
+        '<col style="width:10%" />' +
+        '<col style="width:26%" />' +
+        '<col style="width:11%" />' +
+        '<col class="row-action-col no-print" />' +
+        '</colgroup>' +
+        '<thead>' +
+        '<tr class="section-heavy-top">' +
+        '<th colspan="2">Check</th>' +
+        '<th rowspan="2">DV/Payroll No.</th>' +
+        '<th rowspan="2">ORS/BURS No.</th>' +
+        '<th rowspan="2">Payee</th>' +
+        '<th rowspan="2">UACS Object Code</th>' +
+        '<th rowspan="2">Nature of Payment</th>' +
+        '<th rowspan="2">Amount</th>' +
+        '<th rowspan="2" class="row-action-col no-print"></th>' +
+        '</tr>' +
+        '<tr class="section-heavy-bottom">' +
+        '<th>Date</th>' +
+        '<th>Serial No.</th>' +
+        '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+        rowsHtml +
+        '<tr class="section-heavy-top section-heavy-bottom">' +
+        '<td colspan="7" class="right cell-pad"><strong>Grand Total</strong></td>' +
+        '<td>' + renderTextInput('grandTotal', state.grandTotal, { className: 'right bold' + (autoCalc ? ' computed-field' : ''), readonly: autoCalc }) + '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '<tr class="avoid-break">' +
+        '<td colspan="8" class="cell-pad" style="padding:10px 16px 8px;">' +
+        '<div style="text-align:center;font-weight:700;margin-bottom:4px;">CERTIFICATION</div>' +
+        '<div style="text-align:center;margin-bottom:14px;">' +
+        'I hereby certify on my official oath that this Report of Checks Issued in ' +
+        '<span>' + esc(state.sheetNo || '1') + '</span> sheet(s) is a full, true and correct statement of all checks issued by me during the period stated above for which Check Nos. ' +
+        '<strong>' + esc(firstSerial) + '</strong> to <strong>' + esc(lastSerial) + '</strong> inclusive, were actually issued by me in payment for obligations shown in the attached disbursement vouchers/payrolls.' +
+        '</div>' +
+        '<div class="sig-block" style="max-width:340px;margin:0 auto;">' +
+        '<div class="sig-line-wrap">' + renderTextInput('certifierName', state.certifierName, { className: 'center bold' }) + '</div>' +
+        '<div class="sig-caption">Name and Signature of Disbursing Officer / Cashier</div>' +
+        '<div class="sig-subline-wrap">' + renderTextInput('certifierPosition', state.certifierPosition, { className: 'center' }) + '</div>' +
+        '<div class="sig-caption">Official Designation</div>' +
+        '</div>' +
+        '</td>' +
+        '<td class="row-action-col no-print"></td>' +
+        '</tr>' +
+        '</tbody>' +
+        '</table>' +
+        '</div>'
+      );
+    },
+  };
+
   global.GAM_FORMS = [
+    appendix35,
     appendix61,
     appendix60,
     appendix32,
-    appendix36,
     appendix44,
     appendix5,
     appendix6,
@@ -1739,3 +1901,5 @@
     appendix58,
   ];
 })(window);
+
+
