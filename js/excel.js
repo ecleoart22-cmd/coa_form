@@ -70,7 +70,7 @@
     return candidate;
   }
 
-  // ---------- ZIP Writer (Method 0 STORE — Zero External Deps) ----------
+  // ---------- ZIP Writer (Method 0 STORE â€” Zero External Deps) ----------
   function buildZipBytes(entries) {
     const localParts = [];
     const centralParts = [];
@@ -222,9 +222,13 @@
   }
 
   function buildWorksheetXml(sheet) {
-    const cols = sheet.columns || [];
-    const rows = sheet.rows || [];
-    const widths = cols.map((c) => Math.max(10, String(c.label || c).length + 4));
+    const cols = (sheet.columns || []).map((c) => (typeof c === 'string' ? { key: c, label: c } : c));
+    const rows = (sheet.rows || []).map((r) => {
+      if (Array.isArray(r)) return r;
+      if (r && typeof r === 'object') return cols.map((c, i) => (c && c.key in r) ? r[c.key] : (r[i] !== undefined ? r[i] : ''));
+      return [];
+    });
+    const widths = cols.map((c) => Math.max(12, String((c && c.label) || c || '').length + 6));
 
     const allRowsXml = [];
     let rowIdx = 1;
@@ -277,8 +281,8 @@
         let cellObj;
         if (val && typeof val === 'object' && ('v' in val || 'formula' in val)) {
           cellObj = val;
-        } else if (colType === 'money' || colType === 'number') {
-          const cleaned = String(val === null || val === undefined ? '' : val).replace(/[₱,\s]/g, '');
+        } else if (colType === 'money' || colType === 'number' || colType === 'qty') {
+          const cleaned = String(val === null || val === undefined ? '' : val).replace(/[â‚±,\s]/g, '');
           const num = cleaned !== '' ? Number(cleaned) : NaN;
           if (Number.isFinite(num)) {
             cellObj = { type: 'n', v: num, style: colType === 'money' ? 5 : 8 };
@@ -311,7 +315,7 @@
             const sumVal = rows.reduce((acc, r) => {
               const raw = r[cIdx];
               const v = raw && typeof raw === 'object' && 'v' in raw ? raw.v : raw;
-              const num = Number(String(v === null || v === undefined ? '' : v).replace(/[₱,\s]/g, ''));
+              const num = Number(String(v === null || v === undefined ? '' : v).replace(/[â‚±,\s]/g, ''));
               return Number.isFinite(num) ? acc + num : acc;
             }, 0);
             return renderCellXml(ref, {
@@ -725,11 +729,14 @@
     return { sheets };
   }
 
-  global.GamExcel = {
+  const api = {
     buildXlsxBytes,
     buildXlsxBlob,
     parseXlsxFile,
     parseSpreadsheetXml,
     excelSerialToDateString,
   };
-})(window);
+  globalThis.GamExcel = api;
+  if (typeof window !== 'undefined') window.GamExcel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+

@@ -1890,7 +1890,6 @@
   };
 
   global.GAM_FORMS = [
-    appendix35,
     appendix61,
     appendix60,
     appendix32,
