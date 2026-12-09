@@ -572,46 +572,6 @@
     persistStates();
   }
 
-  function buildRelationBar(def, state) {
-    const map = {
-      appendix60: [
-        { label: 'Purchase Order (App. 61)', ref: state.linkedPoNo, formId: 'appendix61' },
-        { label: 'Disbursement Voucher (App. 32)', ref: state.linkedDvNo, formId: 'appendix32' },
-      ],
-      appendix61: [
-        { label: 'Purchase Request (App. 60)', ref: state.linkedPrNo, formId: 'appendix60' },
-        { label: 'Disbursement Voucher (App. 32)', ref: state.linkedDvNo, formId: 'appendix32' },
-      ],
-      appendix32: [
-        { label: 'Purchase Request (App. 60)', ref: state.linkedPrNo, formId: 'appendix60' },
-        { label: 'Purchase Order (App. 61)', ref: state.linkedPoNo, formId: 'appendix61' },
-      ],
-    };
-    const links = map[def.id];
-    if (!links) return '';
-    const chips = links.map((ln) => {
-      const ref = String(ln.ref || '').trim();
-      const rec = ref ? findRecordByRef(ln.formId, ref) : null;
-      const status = rec ? 'linked' : (ref ? 'ref' : 'none');
-      const statusText = rec ? 'Record linked' : (ref ? 'Ref set' : 'No link');
-      const action = rec
-        ? '<button type="button" class="relation-open-btn" data-open-related="' + esc(ln.formId) + '" data-related-ref="' + esc(ref) + '">Open</button>'
-        : '<button type="button" class="relation-open-btn relation-open-soft" data-switch-form="' + esc(ln.formId) + '">Go to form</button>';
-      return (
-        '<div class="relation-chip relation-' + status + '">' +
-          '<div class="relation-chip-main"><span class="relation-label">' + esc(ln.label) + '</span>' +
-          '<span class="relation-ref">' + (ref ? esc(ref) : '?') + '</span></div>' +
-          '<div class="relation-chip-side"><span class="relation-status">' + statusText + '</span>' + action + '</div>' +
-        '</div>'
-      );
-    }).join('');
-    return (
-      '<div class="relation-bar no-print" data-relation-bar="1">' +
-        '<div class="relation-bar-head"><span class="relation-bar-title">Linked Documents</span><span class="relation-bar-note">PR, PO, and DV are connected by their reference numbers.</span></div>' +
-        '<div class="relation-chips">' + chips + '</div>' +
-      '</div>'
-    );
-  }
   function renderDashboard() {
     els.paperSheet.classList.add('dashboard-mode');
     els.toolbarAppendix.textContent = 'Overview';
@@ -895,7 +855,7 @@
     renderNav();
 
     els.paperSheet.classList.toggle('appendix61-sheet', def.id === 'appendix61');
-    els.formContainer.innerHTML = buildFormLetterhead() + buildRelationBar(def, state) + def.render(state, appState.autoCalc);
+    els.formContainer.innerHTML = buildFormLetterhead() + def.render(state, appState.autoCalc);
     updateStatusBar(status);
     resizeAllTextareas();
     applyPdfLockState();
@@ -1471,46 +1431,6 @@
     els.formContainer.addEventListener('change', handleFormInput);
 
     els.formContainer.addEventListener('click', (e) => {
-      const switchBtn = e.target.closest('[data-switch-form]');
-      if (switchBtn) {
-        const target = switchBtn.getAttribute('data-switch-form');
-        if (target) setActiveForm(target);
-        return;
-      }
-      const openRel = e.target.closest('[data-open-related]');
-      if (openRel) {
-        const formId = openRel.getAttribute('data-open-related');
-        const ref = openRel.getAttribute('data-related-ref') || '';
-        const rec = findRecordByRef(formId, ref);
-        if (rec && rec.id) {
-          const sourceFormId = appState.activeFormId;
-          const sourceState = getActiveState();
-          loadDbRecord(rec.id).then(() => {
-            const targetState = appState.statesByForm[formId];
-            if (!targetState) return;
-            const ownRefKey = { appendix60: 'linkedPrNo', appendix61: 'linkedPoNo', appendix32: 'linkedDvNo' };
-            const ownNoKey = { appendix60: 'prNo', appendix61: 'poNo', appendix32: 'dvNo' };
-            let changed = false;
-            const fill = (key, val) => {
-              if (!key || !String(val || '').trim()) return;
-              if (!String(targetState[key] || '').trim()) { targetState[key] = val; changed = true; }
-            };
-            fill(ownRefKey[sourceFormId], sourceState[ownNoKey[sourceFormId]]);
-            fill('linkedPrNo', sourceState.linkedPrNo || (sourceFormId === 'appendix60' ? sourceState.prNo : ''));
-            fill('linkedPoNo', sourceState.linkedPoNo || (sourceFormId === 'appendix61' ? sourceState.poNo : ''));
-            fill('linkedDvNo', sourceState.linkedDvNo || (sourceFormId === 'appendix32' ? sourceState.dvNo : ''));
-            if (changed) { persistStates(); renderActiveForm(); }
-          }).catch((err) => showToast(err.message, 'error'));
-        } else {
-          const def = getFormDef(formId);
-          if (def) {
-            setActiveForm(formId);
-            if (ref) showToast('Opened ' + def.appendix + '. No saved record matched ref "' + ref + '".', 'warn');
-          }
-        }
-        return;
-      }
-
       if (isCurrentFormLocked()) return;
       const delBtn = e.target.closest('[data-del-table]');
       if (delBtn) {
