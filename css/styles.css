@@ -875,8 +875,8 @@ select option {
 .btn:focus-visible,
 .icon-btn:focus-visible,
 .toggle-chip:focus-within,
-.search-filter-row input:focus-visible,
-.search-filter-row select:focus-visible,
+.records-search-row input:focus-visible,
+.records-form-select:focus-visible,
 .save-draft-row input:focus-visible {
   outline: none;
   box-shadow: var(--ui-ring);
@@ -1678,8 +1678,8 @@ tr:hover .row-del-btn,
 }
 
 .save-draft-row input,
-.search-filter-row input[type="search"],
-.search-filter-row select {
+.records-search-row input[type="search"],
+.records-form-select {
   border: 1px solid rgba(74, 222, 128, 0.26);
   border-radius: var(--ui-radius-sm);
   padding: 8px 12px;
@@ -1695,26 +1695,29 @@ tr:hover .row-del-btn,
 }
 
 .save-draft-row input:focus,
-.search-filter-row input[type="search"]:focus,
-.search-filter-row select:focus {
+.records-search-row input[type="search"]:focus,
+.records-form-select:focus {
   border-color: var(--ui-primary-hover);
   box-shadow: var(--ui-ring);
 }
 
-.search-filter-row {
+.records-search-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
-.search-filter-row input[type="search"] {
+.records-search-row input[type="search"] {
   flex: 1;
-  min-width: 200px;
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 14px;
 }
 
-.search-filter-row select {
+.records-form-select {
   background: rgba(6, 24, 15, 0.92);
   cursor: pointer;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  border-radius: 10px;
 }
 
 .records-transfer-row {
