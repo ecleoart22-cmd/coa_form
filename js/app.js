@@ -125,6 +125,21 @@
     return keys.some((key) => String(state[key] || '').trim() !== '');
   }
 
+  function searchMatchesText(text, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    const hay = String(text || '').toLowerCase();
+    if (hay.includes(q)) return true;
+    // Numeric fallback so "8,000.00", "8000", and "₱8,000" all match the same amount.
+    const digits = q.replace(/[^0-9.]/g, '');
+    if (!digits) return false;
+    return hay.replace(/[^0-9.]/g, '').includes(digits);
+  }
+
+  function localDraftSearchText(draft) {
+    return String((draft && draft.name) || '') + ' ' + JSON.stringify((draft && draft.data) || {});
+  }
+
   function loadStorage() {
     appState.defaults = safeJsonParse(localStorage.getItem(STORAGE_KEY_DEFAULTS), {
       entityName: '',
@@ -1354,10 +1369,7 @@
         if (KEPT_FORM_IDS.indexOf(d.formId) === -1) return false;
         if (f && d.formId !== f) return false;
         if (!q) return true;
-        return (
-          (d.name || '').toLowerCase().includes(q) ||
-          JSON.stringify(d.data || {}).toLowerCase().includes(q)
-        );
+        return searchMatchesText(localDraftSearchText(d), q);
       });
 
     if (filtered.length === 0) {
@@ -1802,7 +1814,7 @@
             if (KEPT_FORM_IDS.indexOf(d.formId) === -1) return false;
             if (f && d.formId !== f) return false;
             if (!q) return true;
-            return (d.name || '').toLowerCase().includes(q) || JSON.stringify(d.data || {}).toLowerCase().includes(q);
+            return searchMatchesText(localDraftSearchText(d), q);
           })
           .map((d) => {
             const def = getFormDef(d.formId);

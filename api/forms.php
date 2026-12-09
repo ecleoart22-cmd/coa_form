@@ -117,14 +117,38 @@ if ($method === 'GET') {
     }
 
     if ($q !== '') {
-        $where[] = '(`record_label` LIKE :q1 OR `reference_no` LIKE :q2 OR `entity_name` LIKE :q3 OR `payee_or_party` LIKE :q4 OR `appendix` LIKE :q5 OR `form_data` LIKE :q6)';
         $like = '%' . $q . '%';
+        $searchParts = [
+            '`record_label` LIKE :q1',
+            '`reference_no` LIKE :q2',
+            '`entity_name` LIKE :q3',
+            '`payee_or_party` LIKE :q4',
+            '`appendix` LIKE :q5',
+            '`form_data` LIKE :q6',
+            '`form_title` LIKE :q7',
+            '`fund_cluster` LIKE :q8',
+            '`record_date` LIKE :q9',
+        ];
         $params[':q1'] = $like;
         $params[':q2'] = $like;
         $params[':q3'] = $like;
         $params[':q4'] = $like;
         $params[':q5'] = $like;
         $params[':q6'] = $like;
+        $params[':q7'] = $like;
+        $params[':q8'] = $like;
+        $params[':q9'] = $like;
+
+        // Amount / payment search: accept "8000", "8,000", "8,000.00", or "₱8,000.00".
+        $amountText = preg_match('/^[0-9.,\s₱]+$/u', $q) ? preg_replace('/[^0-9.]/', '', $q) : '';
+        if ($amountText !== '') {
+            $amountLike = '%' . $amountText . '%';
+            $searchParts[] = 'REPLACE(`form_data`, ",", "") LIKE :q10';
+            $searchParts[] = 'CAST(`total_amount` AS CHAR) LIKE :q11';
+            $params[':q10'] = $amountLike;
+            $params[':q11'] = $amountLike;
+        }
+        $where[] = '(' . implode(' OR ', $searchParts) . ')';
     }
 
     $sql = 'SELECT `id`, `form_id`, `appendix`, `form_title`, `record_label`, `reference_no`, `entity_name`, `fund_cluster`, `payee_or_party`, `record_date`, `total_amount`, `created_at`, `updated_at`
