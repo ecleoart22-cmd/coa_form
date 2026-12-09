@@ -324,6 +324,8 @@
       fundCluster: FUND_CLUSTER,
       date: row.date,
       dvNo: row.dvNo,
+      linkedPrNo: matchedPo ? matchedPo.prNo : '',
+      linkedPoNo: matchedPo ? matchedPo.poNo : '',
       modeMds: true,
       modeCommercial: false,
       modeAda: false,
@@ -553,12 +555,15 @@
   ];
 
   function buildPoSample(p) {
+    const dv = RCI_CHECKS.find((x) => x.checkNo === p.checkNo);
     return {
       entityName: ENTITY_NAME,
       supplier: p.supplier,
       address: p.address,
       tin: p.tin,
       poNo: p.poNo,
+      linkedPrNo: p.prNo || '',
+      linkedDvNo: dv ? dv.dvNo : '',
       date: p.date,
       modeOfProcurement: p.modeOfProcurement,
       placeOfDelivery: p.placeOfDelivery,
@@ -581,6 +586,8 @@
   }
 
   function buildPrSample(p) {
+    const po = PO_PRESETS.find((x) => x.checkNo === p.checkNo);
+    const dv = RCI_CHECKS.find((x) => x.checkNo === p.checkNo);
     return {
       entityName: ENTITY_NAME,
       fundCluster: FUND_CLUSTER,
@@ -588,6 +595,8 @@
       prNo: p.prNo,
       rcc: p.rcc,
       date: p.prDate,
+      linkedPoNo: po ? po.poNo : '',
+      linkedDvNo: dv ? dv.dvNo : '',
       items: p.items.map((it) => ({
         stockNo: it.stockProperty,
         unit: it.unit,

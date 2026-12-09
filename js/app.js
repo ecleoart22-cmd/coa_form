@@ -487,6 +487,131 @@
     areas.forEach(autoResizeTextarea);
   }
 
+
+  function normalizeRef(v) {
+    return String(v || '').trim().toLowerCase().replace(/s+/g, ' ');
+  }
+
+  function findRecordByRef(formId, refValue) {
+    const ref = normalizeRef(refValue);
+    if (!ref) return null;
+    const pool = (appState.dbConnected ? (appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords) : appState.localDrafts)
+      .filter((r) => (r.form_id || r.formId) === formId);
+    const sorted = pool.slice().sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+    const candidatesOf = (r) => {
+      const d = r.data || r.state || {};
+      return [r.reference_no, r.record_label, r.name, d.prNo, d.poNo, d.dvNo, d.orsBursNo];
+    };
+    return sorted.find((r) => candidatesOf(r).some((c) => normalizeRef(c) === ref))
+      || sorted.find((r) => candidatesOf(r).some((c) => normalizeRef(c) && normalizeRef(c).indexOf(ref) !== -1))
+      || null;
+  }
+
+  function findLoadedRecordForForm(formId) {
+    const loaded = appState.loadedRecordByForm[formId];
+    if (!loaded || !loaded.id) return null;
+    const pool = appState.dbConnected ? (appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords) : appState.localDrafts;
+    return pool.find((r) => String(r.id) === String(loaded.id)) || { id: loaded.id, form_id: formId, record_label: loaded.label };
+  }
+
+  function syncLinkedRefs(sourceFormId, sourceState) {
+    const prNo = String(sourceState.prNo || '').trim();
+    const poNo = String(sourceState.poNo || '').trim();
+    const dvNo = String(sourceState.dvNo || '').trim();
+
+    // propagate based on what the source form owns
+    if (sourceFormId === 'appendix60') {
+      // PR -> PO/DV: set their linkedPrNo when their ref matches
+      const poRef = String(sourceState.linkedPoNo || poNo || '').trim();
+      const dvRef = String(sourceState.linkedDvNo || '').trim();
+      if (poRef) {
+        const poState = appState.statesByForm.appendix61;
+        if (poState && !String(poState.poNo || '').trim()) poState.poNo = poRef;
+        if (poState) poState.linkedPrNo = prNo || poState.linkedPrNo;
+        // also update loaded PO record in-memory data
+        const poRec = findRecordByRef('appendix61', poRef) || (String((appState.statesByForm.appendix61||{}).poNo||'').trim().toLowerCase()===poRef.toLowerCase()?findLoadedRecordForForm('appendix61'):null);
+        if (poRec && poRec.data) poRec.data.linkedPrNo = prNo || poRec.data.linkedPrNo;
+      }
+      if (dvRef) {
+        const dvState = appState.statesByForm.appendix32;
+        if (dvState) { dvState.linkedPrNo = prNo || dvState.linkedPrNo; if(poRef) dvState.linkedPoNo = poRef || dvState.linkedPoNo; }
+        const dvRec = findRecordByRef('appendix32', dvRef);
+        if (dvRec && dvRec.data) { dvRec.data.linkedPrNo = prNo || dvRec.data.linkedPrNo; if(poRef) dvRec.data.linkedPoNo = poRef || dvRec.data.linkedPoNo; }
+      }
+    } else if (sourceFormId === 'appendix61') {
+      const prRef = String(sourceState.linkedPrNo || '').trim();
+      const dvRef = String(sourceState.linkedDvNo || '').trim();
+      if (prRef) {
+        const prState = appState.statesByForm.appendix60;
+        if (prState) { prState.linkedPoNo = poNo || prState.linkedPoNo; if(dvRef) prState.linkedDvNo = dvRef || prState.linkedDvNo; }
+        const prRec = findRecordByRef('appendix60', prRef);
+        if (prRec && prRec.data) { prRec.data.linkedPoNo = poNo || prRec.data.linkedPoNo; if(dvRef) prRec.data.linkedDvNo = dvRef || prRec.data.linkedDvNo; }
+      }
+      if (dvRef) {
+        const dvState = appState.statesByForm.appendix32;
+        if (dvState) { dvState.linkedPoNo = poNo || dvState.linkedPoNo; if(prRef) dvState.linkedPrNo = prRef || dvState.linkedPrNo; }
+        const dvRec = findRecordByRef('appendix32', dvRef);
+        if (dvRec && dvRec.data) { dvRec.data.linkedPoNo = poNo || dvRec.data.linkedPoNo; if(prRef) dvRec.data.linkedPrNo = prRef || dvRec.data.linkedPrNo; }
+      }
+    } else if (sourceFormId === 'appendix32') {
+      const prRef = String(sourceState.linkedPrNo || '').trim();
+      const poRef = String(sourceState.linkedPoNo || '').trim();
+      if (poRef) {
+        const poState = appState.statesByForm.appendix61;
+        if (poState) { poState.linkedDvNo = dvNo || poState.linkedDvNo; if(prRef) poState.linkedPrNo = prRef || poState.linkedPrNo; }
+        const poRec = findRecordByRef('appendix61', poRef);
+        if (poRec && poRec.data) { poRec.data.linkedDvNo = dvNo || poRec.data.linkedDvNo; if(prRef) poRec.data.linkedPrNo = prRef || poRec.data.linkedPrNo; }
+      }
+      if (prRef) {
+        const prState = appState.statesByForm.appendix60;
+        if (prState) { prState.linkedDvNo = dvNo || prState.linkedDvNo; if(poRef) prState.linkedPoNo = poRef || prState.linkedPoNo; }
+        const prRec = findRecordByRef('appendix60', prRef);
+        if (prRec && prRec.data) { prRec.data.linkedDvNo = dvNo || prRec.data.linkedDvNo; if(poRef) prRec.data.linkedPoNo = poRef || prRec.data.linkedPoNo; }
+      }
+    }
+    persistStates();
+  }
+
+  function buildRelationBar(def, state) {
+    const map = {
+      appendix60: [
+        { label: 'Purchase Order (App. 61)', ref: state.linkedPoNo, formId: 'appendix61' },
+        { label: 'Disbursement Voucher (App. 32)', ref: state.linkedDvNo, formId: 'appendix32' },
+      ],
+      appendix61: [
+        { label: 'Purchase Request (App. 60)', ref: state.linkedPrNo, formId: 'appendix60' },
+        { label: 'Disbursement Voucher (App. 32)', ref: state.linkedDvNo, formId: 'appendix32' },
+      ],
+      appendix32: [
+        { label: 'Purchase Request (App. 60)', ref: state.linkedPrNo, formId: 'appendix60' },
+        { label: 'Purchase Order (App. 61)', ref: state.linkedPoNo, formId: 'appendix61' },
+      ],
+    };
+    const links = map[def.id];
+    if (!links) return '';
+    const chips = links.map((ln) => {
+      const ref = String(ln.ref || '').trim();
+      const rec = ref ? findRecordByRef(ln.formId, ref) : null;
+      const status = rec ? 'linked' : (ref ? 'ref' : 'none');
+      const statusText = rec ? 'Record linked' : (ref ? 'Ref set' : 'No link');
+      const action = rec
+        ? '<button type="button" class="relation-open-btn" data-open-related="' + esc(ln.formId) + '" data-related-ref="' + esc(ref) + '">Open</button>'
+        : '<button type="button" class="relation-open-btn relation-open-soft" data-switch-form="' + esc(ln.formId) + '">Go to form</button>';
+      return (
+        '<div class="relation-chip relation-' + status + '">' +
+          '<div class="relation-chip-main"><span class="relation-label">' + esc(ln.label) + '</span>' +
+          '<span class="relation-ref">' + (ref ? esc(ref) : '?') + '</span></div>' +
+          '<div class="relation-chip-side"><span class="relation-status">' + statusText + '</span>' + action + '</div>' +
+        '</div>'
+      );
+    }).join('');
+    return (
+      '<div class="relation-bar no-print" data-relation-bar="1">' +
+        '<div class="relation-bar-head"><span class="relation-bar-title">Linked Documents</span><span class="relation-bar-note">PR, PO, and DV are connected by their reference numbers.</span></div>' +
+        '<div class="relation-chips">' + chips + '</div>' +
+      '</div>'
+    );
+  }
   function renderDashboard() {
     els.paperSheet.classList.add('dashboard-mode');
     els.toolbarAppendix.textContent = 'Overview';
@@ -692,13 +817,71 @@
     );
   }
 
+  function setActiveForm(formId) {
+    const def = getFormDef(formId);
+    if (!def && formId !== 'dashboard') return;
+    appState.activeFormId = formId;
+    persistStates();
+    renderActiveForm();
+    if (els.sidebar) els.sidebar.classList.remove('open');
+  }
+
+  function autoFillLinks(def, state) {
+    try {
+      const prNo = String(state.prNo || '').trim();
+      const poNo = String(state.poNo || '').trim();
+      const dvNo = String(state.dvNo || '').trim();
+      const pool = (appState.dbConnected ? (appState.dbAllRecords.length ? appState.dbAllRecords : appState.dbRecords) : (appState.localDrafts||[]));
+      const byForm = (formId) => pool.filter(r => (r.form_id||r.formId) === formId).map(r => ({ rec:r, d:r.data||r.state||{} }));
+
+      if (def.id === 'appendix60') {
+        if (!String(state.linkedPoNo||'').trim() && prNo) {
+          const m = byForm('appendix61').find(x => normalizeRef(x.d.linkedPrNo) === normalizeRef(prNo)) || byForm('appendix61').find(x => normalizeRef(x.d.poNo) && normalizeRef(x.d.linkedPrNo) === normalizeRef(prNo));
+          if (m && m.d.poNo) state.linkedPoNo = m.d.poNo;
+        }
+        if (!String(state.linkedDvNo||'').trim() && prNo) {
+          const m = byForm('appendix32').find(x => normalizeRef(x.d.linkedPrNo) === normalizeRef(prNo));
+          if (m && m.d.dvNo) state.linkedDvNo = m.d.dvNo;
+        }
+        // also try from PO record that points to this PR
+        if (!String(state.linkedPoNo||'').trim() && prNo) {
+          const m = byForm('appendix61').find(x => normalizeRef(x.d.linkedPrNo) === normalizeRef(prNo));
+          if (m && m.d.poNo) state.linkedPoNo = m.d.poNo;
+        }
+      } else if (def.id === 'appendix61') {
+        if (!String(state.linkedPrNo||'').trim() && poNo) {
+          const m = byForm('appendix60').find(x => normalizeRef(x.d.linkedPoNo) === normalizeRef(poNo));
+          if (m && m.d.prNo) state.linkedPrNo = m.d.prNo;
+        }
+        if (!String(state.linkedDvNo||'').trim() && poNo) {
+          const m = byForm('appendix32').find(x => normalizeRef(x.d.linkedPoNo) === normalizeRef(poNo));
+          if (m && m.d.dvNo) state.linkedDvNo = m.d.dvNo;
+        }
+      } else if (def.id === 'appendix32') {
+        if (!String(state.linkedPoNo||'').trim() && dvNo) {
+          const m = byForm('appendix61').find(x => normalizeRef(x.d.linkedDvNo) === normalizeRef(dvNo));
+          if (m && m.d.poNo) state.linkedPoNo = m.d.poNo;
+        }
+        if (!String(state.linkedPrNo||'').trim() && dvNo) {
+          const m = byForm('appendix60').find(x => normalizeRef(x.d.linkedDvNo) === normalizeRef(dvNo));
+          if (m && m.d.prNo) state.linkedPrNo = m.d.prNo;
+        }
+        if (!String(state.linkedPrNo||'').trim() && String(state.linkedPoNo||'').trim()) {
+          const m = byForm('appendix60').find(x => normalizeRef(x.d.linkedPoNo) === normalizeRef(state.linkedPoNo));
+          if (m && m.d.prNo) state.linkedPrNo = m.d.prNo;
+        }
+      }
+    } catch (_) { /* non-fatal */ }
+  }
+
   function renderActiveForm() {
     const def = getActiveFormDef();
-    if (def.id === 'dashboard') {
+    if (!def || def.id === 'dashboard' || appState.activeFormId === 'dashboard') {
       renderDashboard();
       return;
     }
     const state = getActiveState();
+    autoFillLinks(def, state);
     els.paperSheet.classList.remove('dashboard-mode');
     let status = null;
     if (appState.autoCalc && typeof def.recalculate === 'function') {
@@ -712,7 +895,7 @@
     renderNav();
 
     els.paperSheet.classList.toggle('appendix61-sheet', def.id === 'appendix61');
-    els.formContainer.innerHTML = buildFormLetterhead() + def.render(state, appState.autoCalc);
+    els.formContainer.innerHTML = buildFormLetterhead() + buildRelationBar(def, state) + def.render(state, appState.autoCalc);
     updateStatusBar(status);
     resizeAllTextareas();
     applyPdfLockState();
@@ -996,6 +1179,7 @@
     appState.loadedRecordByForm[def.id] = { id: rec.id, label: rec.record_label };
     appState.lockedByForm[def.id] = false;
     appState.activeFormId = def.id;
+    syncLinkedRefs(def.id, appState.statesByForm[def.id]);
     persistStates();
     renderActiveForm();
     els.recordsModal.hidden = true;
@@ -1032,8 +1216,10 @@
         }),
       });
       appState.loadedRecordByForm[def.id] = { id: res.id, label };
+      syncLinkedRefs(def.id, state);
       await fetchDbRecords();
       updateSaveButtonLabel();
+      renderActiveForm();
       flashSaved('Saved #' + res.id);
       showToast('Saved record #' + res.id + ' to MySQL.', 'ok');
     } else {
@@ -1069,8 +1255,10 @@
       }),
     });
     loaded.label = label || loaded.label;
+    syncLinkedRefs(def.id, state);
     await fetchDbRecords();
     updateSaveButtonLabel();
+    renderActiveForm();
     flashSaved('Updated #' + loaded.id);
     showToast('Updated record #' + loaded.id + ' in MySQL.', 'ok');
   }
@@ -1283,6 +1471,46 @@
     els.formContainer.addEventListener('change', handleFormInput);
 
     els.formContainer.addEventListener('click', (e) => {
+      const switchBtn = e.target.closest('[data-switch-form]');
+      if (switchBtn) {
+        const target = switchBtn.getAttribute('data-switch-form');
+        if (target) setActiveForm(target);
+        return;
+      }
+      const openRel = e.target.closest('[data-open-related]');
+      if (openRel) {
+        const formId = openRel.getAttribute('data-open-related');
+        const ref = openRel.getAttribute('data-related-ref') || '';
+        const rec = findRecordByRef(formId, ref);
+        if (rec && rec.id) {
+          const sourceFormId = appState.activeFormId;
+          const sourceState = getActiveState();
+          loadDbRecord(rec.id).then(() => {
+            const targetState = appState.statesByForm[formId];
+            if (!targetState) return;
+            const ownRefKey = { appendix60: 'linkedPrNo', appendix61: 'linkedPoNo', appendix32: 'linkedDvNo' };
+            const ownNoKey = { appendix60: 'prNo', appendix61: 'poNo', appendix32: 'dvNo' };
+            let changed = false;
+            const fill = (key, val) => {
+              if (!key || !String(val || '').trim()) return;
+              if (!String(targetState[key] || '').trim()) { targetState[key] = val; changed = true; }
+            };
+            fill(ownRefKey[sourceFormId], sourceState[ownNoKey[sourceFormId]]);
+            fill('linkedPrNo', sourceState.linkedPrNo || (sourceFormId === 'appendix60' ? sourceState.prNo : ''));
+            fill('linkedPoNo', sourceState.linkedPoNo || (sourceFormId === 'appendix61' ? sourceState.poNo : ''));
+            fill('linkedDvNo', sourceState.linkedDvNo || (sourceFormId === 'appendix32' ? sourceState.dvNo : ''));
+            if (changed) { persistStates(); renderActiveForm(); }
+          }).catch((err) => showToast(err.message, 'error'));
+        } else {
+          const def = getFormDef(formId);
+          if (def) {
+            setActiveForm(formId);
+            if (ref) showToast('Opened ' + def.appendix + '. No saved record matched ref "' + ref + '".', 'warn');
+          }
+        }
+        return;
+      }
+
       if (isCurrentFormLocked()) return;
       const delBtn = e.target.closest('[data-del-table]');
       if (delBtn) {

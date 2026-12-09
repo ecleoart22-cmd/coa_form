@@ -117,6 +117,8 @@
         address: '',
         tin: '',
         poNo: '',
+        linkedPrNo: '',
+        linkedDvNo: '',
         date: '',
         modeOfProcurement: '',
         placeOfDelivery: '',
@@ -208,6 +210,7 @@
         '<div class="field-row"><span class="field-label">Supplier :</span>' + renderTextInput('supplier', state.supplier, { className: 'line-input' }) + '</div>' +
         '<div class="field-row"><span class="field-label">Address :</span>' + renderTextInput('address', state.address, { className: 'line-input' }) + '</div>' +
         '<div class="field-row"><span class="field-label">TIN :</span>' + renderTextInput('tin', state.tin, { className: 'line-input' }) + '</div>' +
+        '<div class="field-row"><span class="field-label">PR Ref. No. :</span>' + renderTextInput('linkedPrNo', state.linkedPrNo, { className: 'line-input', placeholder: 'linked Purchase Request' }) + '</div>' +
         '</td>' +
         '<td colspan="3" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label">P.O. No. :</span>' + renderTextInput('poNo', state.poNo, { className: 'line-input' }) + '</div>' +
@@ -294,6 +297,7 @@
         '<div class="field-row"><span class="field-label"><strong>ORS/BURS No. :</strong></span>' + renderTextInput('orsBursNo', state.orsBursNo, { className: 'line-input' }) + '</div>' +
         '<div class="field-row"><span class="field-label"><strong>Date of the ORS/BURS:</strong></span>' + renderTextInput('orsBursDate', state.orsBursDate, { className: 'line-input' }) + '</div>' +
         '<div class="field-row"><span class="field-label"><strong>Amount :</strong></span>' + renderTextInput('orsBursAmount', state.orsBursAmount, { className: 'line-input right' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>DV Ref. No. :</strong></span>' + renderTextInput('linkedDvNo', state.linkedDvNo, { className: 'line-input', placeholder: 'linked DV' }) + '</div>' +
         '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
@@ -327,6 +331,8 @@
         prNo: '',
         rcc: '',
         date: '',
+        linkedPoNo: '',
+        linkedDvNo: '',
         items: makeRows(22, appendix60.rowFactory),
         purpose: '',
         reqName: '',
@@ -412,6 +418,12 @@
         '<td colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label"><strong>Responsibility Center Code :</strong></span>' + renderTextInput('rcc', state.rcc, { className: 'line-input' }) + '</div>' +
         '</td>' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>PO Ref. No.:</strong></span>' + renderTextInput('linkedPoNo', state.linkedPoNo, { className: 'line-input' }) + '</div>' +
+        '</td>' +
+        '<td colspan="2" class="cell-pad top">' +
+        '<div class="field-row"><span class="field-label"><strong>DV Ref. No.:</strong></span>' + renderTextInput('linkedDvNo', state.linkedDvNo, { className: 'line-input' }) + '</div>' +
+        '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="section-heavy-top section-heavy-bottom">' +
@@ -442,21 +454,21 @@
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad">Signature :</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Signature :</td>' +
         '<td colspan="2" class="cell-pad" style="height:28px;"></td>' +
         '<td colspan="3" class="cell-pad" style="height:28px;"></td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad">Printed Name :</td>' +
-        '<td colspan="2" class="cell-pad">' + renderTextInput('reqName', state.reqName, { className: 'center bold' }) + '</td>' +
-        '<td colspan="3" class="cell-pad">' + renderTextInput('appName', state.appName, { className: 'center bold' }) + '</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Printed Name :</td>' +
+        '<td colspan="2" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('reqName', state.reqName, { className: 'center bold' }) + '</td>' +
+        '<td colspan="3" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('appName', state.appName, { className: 'center bold' }) + '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad">Designation :</td>' +
-        '<td colspan="2" class="cell-pad">' + renderTextInput('reqDesignation', state.reqDesignation, { className: 'center' }) + '</td>' +
-        '<td colspan="3" class="cell-pad">' + renderTextInput('appDesignation', state.appDesignation, { className: 'center' }) + '</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Designation :</td>' +
+        '<td colspan="2" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('reqDesignation', state.reqDesignation, { className: 'center' }) + '</td>' +
+        '<td colspan="3" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('appDesignation', state.appDesignation, { className: 'center' }) + '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '</tbody>' +
@@ -1293,6 +1305,8 @@
         fundCluster: (defaults && defaults.fundCluster) || '',
         date: '',
         dvNo: '',
+        linkedPrNo: '',
+        linkedPoNo: '',
         modeMds: false,
         modeCommercial: false,
         modeAda: false,
@@ -1427,6 +1441,8 @@
         '<td class="cell-pad">' +
         '<div class="field-row"><span class="field-label"><strong>Date :</strong></span>' + renderTextInput('date', state.date) + '</div>' +
         '<div class="field-row"><span class="field-label"><strong>DV No. :</strong></span>' + renderTextInput('dvNo', state.dvNo) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>PR Ref. :</strong></span>' + renderTextInput('linkedPrNo', state.linkedPrNo, { placeholder: 'linked PR No.' }) + '</div>' +
+        '<div class="field-row"><span class="field-label"><strong>PO Ref. :</strong></span>' + renderTextInput('linkedPoNo', state.linkedPoNo, { placeholder: 'linked PO No.' }) + '</div>' +
         '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
