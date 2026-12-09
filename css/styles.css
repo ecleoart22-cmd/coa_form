@@ -3105,3 +3105,6 @@ tr:hover .row-del-btn,
 .relation-open-btn:hover{background:#dfeaff;}
 .relation-open-btn.relation-open-soft{background:#fff;}
 @media print{.relation-bar{display:none !important;}}
+
+/* Purchase Request signature labels: keep colons in one vertical line */
+.pr-sig-label{display:inline-block;width:84px;white-space:nowrap;text-align:left;}

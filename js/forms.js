@@ -403,23 +403,27 @@
         '</colgroup>' +
         '<thead>' +
         '<tr>' +
-        '<td rowspan="2" colspan="2" class="cell-pad top">' +
+        '<td colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label">Office/Section :</span>' + renderTextInput('officeSection', state.officeSection, { className: 'line-input' }) + '</div>' +
         '</td>' +
         '<td colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label"><strong>PR No.:</strong></span>' + renderTextInput('prNo', state.prNo, { className: 'line-input' }) + '</div>' +
         '</td>' +
-        '<td rowspan="2" colspan="2" class="cell-pad top">' +
+        '<td colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label"><strong>Date:</strong></span>' + renderTextInput('date', state.date, { className: 'line-input' }) + '</div>' +
         '</td>' +
-        '<td rowspan="2" class="row-action-col no-print"></td>' +
+        '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr>' +
-        '<td colspan="2" class="cell-pad top">' +
-        '<div class="field-row"><span class="field-label"><strong>Responsibility Center Code :</strong></span>' + renderTextInput('rcc', state.rcc, { className: 'line-input' }) + '</div>' +
-        '</td>' +
-        '<td colspan="2" class="cell-pad top">' +
-        '<div class="field-row"><span class="field-label"><strong>PO Ref. No.:</strong></span>' + renderTextInput('linkedPoNo', state.linkedPoNo, { className: 'line-input' }) + '</div>' +
+        '<td colspan="4" class="cell-pad top">' +
+        '<div style="display:flex;gap:12px;align-items:baseline;">' +
+        '<div class="field-row" style="flex:1.35;min-width:0;">' +
+        '<span class="field-label"><strong>Responsibility Center Code :</strong></span>' + renderTextInput('rcc', state.rcc, { className: 'line-input' }) +
+        '</div>' +
+        '<div class="field-row" style="flex:1;min-width:0;">' +
+        '<span class="field-label"><strong>PO Ref. No.:</strong></span>' + renderTextInput('linkedPoNo', state.linkedPoNo, { className: 'line-input' }) +
+        '</div>' +
+        '</div>' +
         '</td>' +
         '<td colspan="2" class="cell-pad top">' +
         '<div class="field-row"><span class="field-label"><strong>DV Ref. No.:</strong></span>' + renderTextInput('linkedDvNo', state.linkedDvNo, { className: 'line-input' }) + '</div>' +
@@ -454,19 +458,19 @@
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Signature :</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;"><span class="pr-sig-label">Signature</span>:</td>' +
         '<td colspan="2" class="cell-pad" style="height:28px;"></td>' +
         '<td colspan="3" class="cell-pad" style="height:28px;"></td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Printed Name :</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;"><span class="pr-sig-label">Printed Name</span>:</td>' +
         '<td colspan="2" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('reqName', state.reqName, { className: 'center bold' }) + '</td>' +
         '<td colspan="3" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('appName', state.appName, { className: 'center bold' }) + '</td>' +
         '<td class="row-action-col no-print"></td>' +
         '</tr>' +
         '<tr class="avoid-break">' +
-        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;">Designation :</td>' +
+        '<td class="cell-pad" style="white-space:nowrap;vertical-align:middle;"><span class="pr-sig-label">Designation</span>:</td>' +
         '<td colspan="2" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('reqDesignation', state.reqDesignation, { className: 'center' }) + '</td>' +
         '<td colspan="3" class="cell-pad" style="vertical-align:middle;">' + renderTextInput('appDesignation', state.appDesignation, { className: 'center' }) + '</td>' +
         '<td class="row-action-col no-print"></td>' +
