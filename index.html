@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nexus GAM â€” Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261210q" />
+  <link rel="stylesheet" href="css/styles.css?v=20261210t" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -73,6 +73,17 @@
             <span class="quick-action-label">Print / PDF</span>
           </button>
         </div>
+      </div>
+
+      <div class="sidebar-search no-print">
+        <div class="sidebar-section-label">Search Records</div>
+        <div class="sidebar-search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>
+          </svg>
+          <input type="search" id="sideSearchInput" placeholder="Name, payee, amount, ref no..." autocomplete="off" />
+        </div>
+        <div class="side-search-results" id="sideSearchResults" hidden></div>
       </div>
     </aside>
 
@@ -183,9 +194,9 @@
   </div>
 
   <script src="js/utils.js?v=20261210d"></script>
-  <script src="js/forms.js?v=20261210q"></script>
-  <script src="js/sample-data.js?v=20261210q"></script>
-  <script src="js/app.js?v=20261210q"></script>
+  <script src="js/forms.js?v=20261210t"></script>
+  <script src="js/sample-data.js?v=20261210t"></script>
+  <script src="js/app.js?v=20261210t"></script>
 </body>
 </html>
 

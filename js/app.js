@@ -40,6 +40,8 @@
     sideLoadSampleBtn: document.getElementById('sideLoadSampleBtn'),
     sideSaveRecordBtn: document.getElementById('sideSaveRecordBtn'),
     sidePrintBtn: document.getElementById('sidePrintBtn'),
+    sideSearchInput: document.getElementById('sideSearchInput'),
+    sideSearchResults: document.getElementById('sideSearchResults'),
     exportJsonBtn: document.getElementById('exportJsonBtn'),
     importJsonBtn: document.getElementById('importJsonBtn'),
     importFileInput: document.getElementById('importFileInput'),
@@ -1104,6 +1106,96 @@
     showToast('Loaded record #' + rec.id + '.', 'ok');
   }
 
+  function loadLocalDraft(idx) {
+    const draft = appState.localDrafts[idx];
+    const def = draft && getFormDef(draft.formId);
+    if (!draft || !def) return false;
+    appState.statesByForm[def.id] = Object.assign(
+      def.createInitialState(),
+      clone(draft.data)
+    );
+    appState.lockedByForm[def.id] = false;
+    appState.activeFormId = def.id;
+    persistStates();
+    renderActiveForm();
+    els.recordsModal.hidden = true;
+    showToast('Loaded local draft.', 'ok');
+    return true;
+  }
+
+  function renderSideSearchResults(results) {
+    if (!results.length) {
+      els.sideSearchResults.innerHTML = '<div class="side-search-empty">No matching records.</div>';
+      els.sideSearchResults.hidden = false;
+      return;
+    }
+    els.sideSearchResults.innerHTML =
+      results.map((rec) => {
+        const amount = rec.amount > 0
+          ? ' &bull; \u20B1' + rec.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : '';
+        return (
+          '<button type="button" class="side-search-item" data-side-load="' + esc(String(rec.id)) + '" data-side-kind="' + esc(rec.kind) + '">' +
+          '<span class="side-search-title">' + esc(rec.label || 'Untitled') + '</span>' +
+          '<span class="side-search-meta">' + esc(rec.appendix || '') + amount + '</span>' +
+          '</button>'
+        );
+      }).join('') +
+      '<button type="button" class="side-search-all" data-side-all="1">View all results</button>';
+    els.sideSearchResults.hidden = false;
+  }
+
+  let sideSearchTimer = null;
+  let sideSearchSeq = 0;
+
+  async function runSideSearch() {
+    const q = els.sideSearchInput.value.trim();
+    const seq = ++sideSearchSeq;
+    if (!q) {
+      els.sideSearchResults.hidden = true;
+      els.sideSearchResults.innerHTML = '';
+      return;
+    }
+    let results = [];
+    try {
+      if (appState.dbConnected) {
+        const res = await apiRequest('api/forms.php?q=' + encodeURIComponent(q));
+        results = (res.records || [])
+          .filter((rec) => KEPT_FORM_IDS.indexOf(rec.form_id) !== -1)
+          .slice(0, 7)
+          .map((rec) => ({
+            kind: 'db',
+            id: rec.id,
+            label: rec.record_label,
+            appendix: rec.appendix,
+            amount: Number(rec.total_amount || 0),
+          }));
+      } else {
+        results = appState.localDrafts
+          .map((draft, idx) => ({ draft, idx }))
+          .filter(({ draft }) => (
+            KEPT_FORM_IDS.indexOf(draft.formId) !== -1 &&
+            searchMatchesText(localDraftSearchText(draft), q)
+          ))
+          .slice(0, 7)
+          .map(({ draft, idx }) => {
+            const def = getFormDef(draft.formId);
+            return {
+              kind: 'local',
+              id: idx,
+              label: draft.name || 'Untitled draft',
+              appendix: def ? def.appendix : '',
+              amount: 0,
+            };
+          });
+      }
+    } catch (_) {
+      results = [];
+    }
+    if (seq !== sideSearchSeq) return;
+    renderSideSearchResults(results);
+  }
+
   function updateRecordsBadge() {
     if (appState.dbConnected) {
       els.recordsCount.textContent = String(appState.dbRecords.length);
@@ -1975,6 +2067,76 @@
     });
 
     els.recordsBtn.addEventListener('click', () => openRecordsModal(false));
+
+    els.sideSearchInput.addEventListener('input', () => {
+      clearTimeout(sideSearchTimer);
+      sideSearchTimer = setTimeout(runSideSearch, 240);
+    });
+
+    els.sideSearchInput.addEventListener('focus', () => {
+      if (els.sideSearchInput.value.trim() && els.sideSearchResults.innerHTML) {
+        els.sideSearchResults.hidden = false;
+      }
+    });
+
+    els.sideSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        els.sideSearchResults.hidden = true;
+        return;
+      }
+      if (e.key !== 'Enter') return;
+      const q = els.sideSearchInput.value.trim();
+      if (!q) return;
+      e.preventDefault();
+      clearTimeout(sideSearchTimer);
+      openRecordsModal(false);
+      els.recordsSearchInput.value = q;
+      els.recordsSearchInput.focus();
+      if (appState.dbConnected) {
+        fetchDbRecords().then(renderRecordsList).catch(() => {});
+      } else {
+        renderRecordsList();
+      }
+      els.sideSearchResults.hidden = true;
+    });
+
+    els.sideSearchResults.addEventListener('click', async (e) => {
+      const item = e.target.closest('[data-side-load]');
+      if (item) {
+        const kind = item.getAttribute('data-side-kind');
+        const id = Number(item.getAttribute('data-side-load'));
+        try {
+          if (kind === 'local') {
+            loadLocalDraft(id);
+          } else {
+            await loadDbRecord(id);
+          }
+          els.sideSearchResults.hidden = true;
+        } catch (err) {
+          showToast('Load failed: ' + err.message, 'error');
+        }
+        return;
+      }
+      if (e.target.closest('[data-side-all]')) {
+        const q = els.sideSearchInput.value.trim();
+        openRecordsModal(false);
+        els.recordsSearchInput.value = q;
+        els.recordsSearchInput.focus();
+        if (appState.dbConnected) {
+          fetchDbRecords().then(renderRecordsList).catch(() => {});
+        } else {
+          renderRecordsList();
+        }
+        els.sideSearchResults.hidden = true;
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.sidebar-search')) {
+        els.sideSearchResults.hidden = true;
+      }
+    });
+
     els.closeRecordsModalBtn.addEventListener('click', () => {
       els.recordsModal.hidden = true;
     });
@@ -2096,19 +2258,7 @@
       const loadLocalBtn = e.target.closest('[data-load-local]');
       if (loadLocalBtn) {
         const idx = Number(loadLocalBtn.getAttribute('data-load-local'));
-        const draft = appState.localDrafts[idx];
-        if (!draft || !getFormDef(draft.formId)) return;
-        const def = getFormDef(draft.formId);
-        appState.statesByForm[def.id] = Object.assign(
-          def.createInitialState(),
-          clone(draft.data)
-        );
-        appState.lockedByForm[def.id] = false;
-        appState.activeFormId = def.id;
-        persistStates();
-        renderActiveForm();
-        els.recordsModal.hidden = true;
-        showToast('Loaded local draft.', 'ok');
+        loadLocalDraft(idx);
         return;
       }
 
