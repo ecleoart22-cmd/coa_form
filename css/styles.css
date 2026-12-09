@@ -380,72 +380,6 @@ select option {
     0 4px 14px rgba(16, 185, 129, 0.6);
 }
 
-.sidebar-footer {
-  padding: 14px;
-  border-top: 1px solid var(--sb-border);
-  background: rgba(2, 12, 7, 0.34);
-}
-
-.defaults-card {
-  background:
-    linear-gradient(155deg, rgba(52, 211, 153, 0.12), rgba(255, 255, 255, 0.025)),
-    rgba(6, 22, 14, 0.78);
-  border: 1px solid rgba(74, 222, 128, 0.2);
-  border-radius: 13px;
-  padding: 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: var(--gloss-edge), 0 12px 26px -18px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(14px);
-}
-
-.defaults-title {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: #6ee7b7;
-}
-
-.mini-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mini-field span {
-  font-size: 11px;
-  color: #93ccb0;
-  font-weight: 500;
-}
-
-.mini-field input {
-  background: rgba(2, 14, 8, 0.72);
-  border: 1px solid rgba(74, 222, 128, 0.24);
-  border-radius: 8px;
-  color: #ecfdf5;
-  padding: 7px 10px;
-  font-size: 12px;
-  outline: none;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.16s var(--ease-fast), box-shadow 0.16s var(--ease-fast), background 0.16s;
-}
-
-.mini-field input::placeholder {
-  color: #4f7c64;
-}
-
-.mini-field input:hover {
-  border-color: rgba(74, 222, 128, 0.42);
-}
-
-.mini-field input:focus {
-  background: rgba(3, 18, 10, 0.9);
-  border-color: #34d399;
-  box-shadow: var(--ui-ring-dark);
-}
-
 /* ---------- Sidebar Quick Actions ---------- */
 .sidebar-quick {
   flex-shrink: 0;
@@ -1006,20 +940,6 @@ select option {
   border-color: #fda4af;
   color: #ffffff;
   box-shadow: 0 8px 20px -12px rgba(244, 63, 94, 0.7);
-}
-
-/* Sidebar dark surface button override */
-.defaults-card .btn-secondary {
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.20), rgba(16, 185, 129, 0.08));
-  color: #d1fae5;
-  border-color: rgba(74, 222, 128, 0.26);
-  box-shadow: var(--gloss-edge);
-}
-
-.defaults-card .btn-secondary:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(52, 211, 153, 0.32), rgba(16, 185, 129, 0.16));
-  border-color: rgba(110, 231, 183, 0.52);
-  color: #ffffff;
 }
 
 .badge-count {

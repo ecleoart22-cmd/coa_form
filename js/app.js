@@ -3,7 +3,6 @@
 
   const STORAGE_KEY_STATES = 'gam_forms_states_v1';
   const STORAGE_KEY_DRAFTS = 'gam_forms_drafts_v1';
-  const STORAGE_KEY_DEFAULTS = 'gam_forms_defaults_v1';
   const STORAGE_KEY_ACTIVE = 'gam_forms_active_id_v1';
   const STORAGE_KEY_LOCKED = 'gam_forms_locked_v1';
   const STORAGE_KEY_SAMPLE_SEEDED = 'gam_forms_rci_2026_06_seeded_v4';
@@ -52,9 +51,6 @@
     paperSheet: document.getElementById('paperSheet'),
     formContainer: document.getElementById('formContainer'),
     dynamicPageStyle: document.getElementById('dynamic-page-style'),
-    globalEntityName: document.getElementById('globalEntityName'),
-    globalFundCluster: document.getElementById('globalFundCluster'),
-    applyDefaultsBtn: document.getElementById('applyDefaultsBtn'),
     recordsModal: document.getElementById('recordsModal'),
     recordsModalSub: document.getElementById('recordsModalSub'),
     closeRecordsModalBtn: document.getElementById('closeRecordsModalBtn'),
@@ -75,7 +71,6 @@
     activeFormId: 'dashboard',
     autoCalc: true,
     statesByForm: {},
-    defaults: { entityName: '', fundCluster: '' },
     localDrafts: [],
     pagePrefsByForm: {},
     lockedByForm: {},
@@ -141,10 +136,6 @@
   }
 
   function loadStorage() {
-    appState.defaults = safeJsonParse(localStorage.getItem(STORAGE_KEY_DEFAULTS), {
-      entityName: '',
-      fundCluster: '',
-    });
     appState.statesByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_STATES), {});
     appState.localDrafts = safeJsonParse(localStorage.getItem(STORAGE_KEY_DRAFTS), []);
     appState.lockedByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_LOCKED), {});
@@ -171,9 +162,6 @@
       seedLocalSampleRecords({ silent: true, updateExisting: true });
       writeStatesNow();
     }
-
-    els.globalEntityName.value = appState.defaults.entityName || '';
-    els.globalFundCluster.value = appState.defaults.fundCluster || '';
   }
 
   function seedLocalSampleRecords(options) {
@@ -231,7 +219,7 @@
   }
 
   function mergeSampleIntoState(def, sample) {
-    const fresh = def.createInitialState(appState.defaults);
+    const fresh = def.createInitialState();
     const itemCount = Array.isArray(fresh.items) ? fresh.items.length : 0;
     const accountingRowCount = Array.isArray(fresh.accountingRows) ? fresh.accountingRows.length : 0;
     const merged = Object.assign(fresh, clone(sample));
@@ -293,12 +281,6 @@
 
   global.addEventListener('pagehide', flushStatePersistence);
 
-  function persistDefaults() {
-    try {
-      localStorage.setItem(STORAGE_KEY_DEFAULTS, JSON.stringify(appState.defaults));
-    } catch (_) {}
-  }
-
   function persistLocalDrafts() {
     try {
       localStorage.setItem(STORAGE_KEY_DRAFTS, JSON.stringify(appState.localDrafts));
@@ -339,7 +321,7 @@
   function getActiveState() {
     const def = getActiveFormDef();
     if (!appState.statesByForm[def.id]) {
-      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+      appState.statesByForm[def.id] = def.createInitialState();
     }
     return appState.statesByForm[def.id];
   }
@@ -348,7 +330,7 @@
     const def = getFormDef(formId);
     if (!def) return null;
     if (!appState.statesByForm[def.id]) {
-      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+      appState.statesByForm[def.id] = def.createInitialState();
     }
     return appState.statesByForm[def.id];
   }
@@ -368,7 +350,6 @@
     els.loadSampleBtn.disabled = locked;
     els.importJsonBtn.disabled = locked;
     els.clearFormBtn.disabled = locked;
-    els.applyDefaultsBtn.disabled = locked;
     els.autoCalcToggle.disabled = locked;
 
     const fields = els.formContainer.querySelectorAll('input, textarea, select, button');
@@ -1042,21 +1023,7 @@
         } catch (_) {}
       }
 
-      // Settings and the records list are independent; run them together
-      // instead of one round trip after another.
-      const results = await Promise.allSettled([
-        loadDbSettings(),
-        fetchDbRecords(),
-      ]);
-      const settingsChanged = results[0].status === 'fulfilled' && results[0].value === true;
-
-      if (settingsChanged) {
-        const state = getActiveState();
-        if (!String(state.entityName || '').trim()) {
-          state.entityName = appState.defaults.entityName || '';
-          renderActiveForm();
-        }
-      }
+      await fetchDbRecords();
 
       // Refresh dashboard stats once the database mode/records are known.
       if (appState.activeFormId === 'dashboard') {
@@ -1094,30 +1061,6 @@
     updateSaveButtonLabel();
   }
 
-  async function loadDbSettings() {
-    try {
-      const res = await apiRequest('api/settings.php');
-      if (!res.settings) return false;
-
-      let changed = false;
-      if (res.settings.entityName && res.settings.entityName !== appState.defaults.entityName) {
-        appState.defaults.entityName = res.settings.entityName;
-        changed = true;
-      }
-      if (res.settings.fundCluster && res.settings.fundCluster !== appState.defaults.fundCluster) {
-        appState.defaults.fundCluster = res.settings.fundCluster;
-        changed = true;
-      }
-
-      els.globalEntityName.value = appState.defaults.entityName || '';
-      els.globalFundCluster.value = appState.defaults.fundCluster || '';
-      if (changed) persistDefaults();
-      return changed;
-    } catch (_) {
-      return false;
-    }
-  }
-
   async function fetchDbRecords() {
     if (!appState.dbConnected) return;
     const q = encodeURIComponent(els.recordsSearchInput.value.trim());
@@ -1148,7 +1091,7 @@
       return;
     }
     appState.statesByForm[def.id] = Object.assign(
-      def.createInitialState(appState.defaults),
+      def.createInitialState(),
       rec.data || {}
     );
     appState.loadedRecordByForm[def.id] = { id: rec.id, label: rec.record_label };
@@ -1486,7 +1429,7 @@
         if (!draft || !getFormDef(draft.formId)) return;
         const def = getFormDef(draft.formId);
         appState.statesByForm[def.id] = Object.assign(
-          def.createInitialState(appState.defaults),
+          def.createInitialState(),
           clone(draft.data)
         );
         appState.lockedByForm[def.id] = false;
@@ -1581,38 +1524,11 @@
       }
     });
 
-    els.applyDefaultsBtn.addEventListener('click', async () => {
-      if (isCurrentFormLocked()) return;
-      appState.defaults.entityName = els.globalEntityName.value.trim();
-      appState.defaults.fundCluster = els.globalFundCluster.value.trim();
-      persistDefaults();
-
-      if (appState.dbConnected) {
-        try {
-          await apiRequest('api/settings.php', {
-            method: 'POST',
-            body: JSON.stringify(appState.defaults),
-          });
-        } catch (_) {}
-      }
-
-      const state = getActiveState();
-      if ('entityName' in state && appState.defaults.entityName) {
-        state.entityName = appState.defaults.entityName;
-      }
-      if ('fundCluster' in state && appState.defaults.fundCluster) {
-        state.fundCluster = appState.defaults.fundCluster;
-      }
-      persistStates();
-      renderActiveForm();
-      showToast('Applied global defaults.', 'ok');
-    });
-
     els.clearFormBtn.addEventListener('click', () => {
       if (isCurrentFormLocked()) return;
       const def = getActiveFormDef();
       if (!confirm('Clear all fields in ' + def.appendix + ' (' + def.title + ')?')) return;
-      appState.statesByForm[def.id] = def.createInitialState(appState.defaults);
+      appState.statesByForm[def.id] = def.createInitialState();
       delete appState.loadedRecordByForm[def.id];
       persistStates();
       renderActiveForm();
@@ -1785,7 +1701,6 @@
         type: 'nexus-gam-backup',
         version: 2,
         exportedAt: new Date().toISOString(),
-        defaults: appState.defaults,
         statesByForm: appState.statesByForm,
         records: exportedRecords,
       };
@@ -2015,12 +1930,6 @@
               : null;
 
           if (parsed && (parsed.type === 'nexus-gam-backup' || parsed.statesByForm || backupList)) {
-            if (parsed.defaults && typeof parsed.defaults === 'object') {
-              appState.defaults = Object.assign(appState.defaults, parsed.defaults);
-              els.globalEntityName.value = appState.defaults.entityName || '';
-              els.globalFundCluster.value = appState.defaults.fundCluster || '';
-              persistDefaults();
-            }
             if (parsed.statesByForm && typeof parsed.statesByForm === 'object') {
               formsList.forEach((def) => {
                 if (parsed.statesByForm[def.id]) {
@@ -2191,7 +2100,7 @@
         if (!draft || !getFormDef(draft.formId)) return;
         const def = getFormDef(draft.formId);
         appState.statesByForm[def.id] = Object.assign(
-          def.createInitialState(appState.defaults),
+          def.createInitialState(),
           clone(draft.data)
         );
         appState.lockedByForm[def.id] = false;
