@@ -3,11 +3,29 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 
-const DB_HOST = '127.0.0.1';
-const DB_PORT = '3306';
-const DB_NAME = 'coa_gam_system';
-const DB_USER = 'root';
-const DB_PASS = '';
+$local = __DIR__ . '/config.local.php';
+$localCfg = (is_file($local) ? (require $local) : []);
+if (!is_array($localCfg)) {
+    $localCfg = [];
+}
+
+function cfg(string $key, string $default, array $localCfg): string
+{
+    if (array_key_exists($key, $localCfg) && $localCfg[$key] !== '') {
+        return (string) $localCfg[$key];
+    }
+    $value = getenv($key);
+    if ($value !== false && $value !== '') {
+        return (string) $value;
+    }
+    return $default;
+}
+
+if (!defined('DB_HOST')) define('DB_HOST', cfg('DB_HOST', '127.0.0.1', $localCfg));
+if (!defined('DB_PORT')) define('DB_PORT', cfg('DB_PORT', '3306', $localCfg));
+if (!defined('DB_NAME')) define('DB_NAME', cfg('DB_NAME', 'coa_gam_system', $localCfg));
+if (!defined('DB_USER')) define('DB_USER', cfg('DB_USER', 'root', $localCfg));
+if (!defined('DB_PASS')) define('DB_PASS', array_key_exists('DB_PASS', $localCfg) ? (string) $localCfg['DB_PASS'] : (getenv('DB_PASS') !== false ? (string) getenv('DB_PASS') : ''));
 
 function jsonResponse(int $statusCode, array $payload): void
 {
