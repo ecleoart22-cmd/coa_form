@@ -32,27 +32,44 @@ function readJsonBody(): array
 function ensureSchema(PDO $pdo): void
 {
     $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `users` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `full_name` VARCHAR(120) NOT NULL,
+            `username` VARCHAR(40) NOT NULL,
+            `password_hash` VARCHAR(255) NOT NULL,
+            `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uq_users_username` (`username`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
+    $pdo->exec(
         "CREATE TABLE IF NOT EXISTS `form_records` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `user_id` INT UNSIGNED NULL DEFAULT NULL,
             `form_id` VARCHAR(32) NOT NULL,
             `appendix` VARCHAR(32) NOT NULL,
             `form_title` VARCHAR(120) NOT NULL,
             `record_label` VARCHAR(191) NOT NULL,
-            `reference_no` VARCHAR(100) NOT NULL DEFAULT '',
-            `entity_name` VARCHAR(191) NOT NULL DEFAULT '',
-            `fund_cluster` VARCHAR(120) NOT NULL DEFAULT '',
-            `payee_or_party` VARCHAR(191) NOT NULL DEFAULT '',
-            `record_date` VARCHAR(64) NOT NULL DEFAULT '',
+            `reference_no` VARCHAR(120) NULL,
+            `entity_name` VARCHAR(191) NULL,
+            `fund_cluster` VARCHAR(120) NULL,
+            `payee_or_party` VARCHAR(191) NULL,
+            `record_date` DATE NULL,
             `total_amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
-            `form_data` LONGTEXT NOT NULL,
+            `form_data` JSON NOT NULL,
+            `deleted_at` DATETIME NULL DEFAULT NULL,
             `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (`id`),
+            KEY `idx_user_id` (`user_id`),
             KEY `idx_form_id` (`form_id`),
+            KEY `idx_record_date` (`record_date`),
             KEY `idx_reference_no` (`reference_no`),
-            KEY `idx_entity_name` (`entity_name`),
-            KEY `idx_payee_or_party` (`payee_or_party`),
-            KEY `idx_updated_at` (`updated_at`)
+            KEY `idx_deleted_at` (`deleted_at`),
+            KEY `idx_form_label` (`form_id`, `record_label`),
+            CONSTRAINT `fk_form_records_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
 
@@ -64,6 +81,11 @@ function ensureSchema(PDO $pdo): void
             PRIMARY KEY (`setting_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+
+    $hasUserId = $pdo->query("SHOW COLUMNS FROM `form_records` LIKE 'user_id'")->fetch();
+    if (!$hasUserId) {
+        $pdo->exec("ALTER TABLE `form_records` ADD COLUMN `user_id` INT UNSIGNED NULL DEFAULT NULL AFTER `id`, ADD KEY `idx_user_id` (`user_id`)");
+    }
 
     $hasDeletedAt = $pdo->query("SHOW COLUMNS FROM `form_records` LIKE 'deleted_at'")->fetch();
     if (!$hasDeletedAt) {
@@ -82,39 +104,33 @@ function getDb(): PDO
         return $pdo;
     }
 
+    $baseDsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';charset=utf8mb4';
     $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
+        PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
     try {
-        $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', DB_HOST, DB_PORT, DB_NAME);
-        $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-        ensureSchema($pdo);
-        return $pdo;
-    } catch (PDOException $e) {
-        
-        if ((string) $e->getCode() === '1049' || str_contains($e->getMessage(), 'Unknown database')) {
-            try {
-                $rootDsn = sprintf('mysql:host=%s;port=%s;charset=utf8mb4', DB_HOST, DB_PORT);
-                $tmp = new PDO($rootDsn, DB_USER, DB_PASS, $options);
-                $tmp->exec('CREATE DATABASE IF NOT EXISTS `' . DB_NAME . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-                $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', DB_HOST, DB_PORT, DB_NAME);
-                $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
-                ensureSchema($pdo);
-                return $pdo;
-            } catch (PDOException $inner) {
-                jsonResponse(500, [
-                    'ok'    => false,
-                    'error' => 'Failed to initialize MySQL database coa_gam_system: ' . $inner->getMessage(),
-                ]);
-            }
+        $pdo = new PDO($baseDsn . ';dbname=' . DB_NAME, DB_USER, DB_PASS, $options);
+    } catch (Throwable $e) {
+        try {
+            $bootstrapPdo = new PDO($baseDsn, DB_USER, DB_PASS, $options);
+            $dbName = str_replace('`', '``', DB_NAME);
+            $bootstrapPdo->exec(
+                "CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            );
+            $pdo = new PDO($baseDsn . ';dbname=' . DB_NAME, DB_USER, DB_PASS, $options);
+        } catch (Throwable $inner) {
+            jsonResponse(500, [
+                'ok' => false,
+                'error' => 'Database connection failed.',
+                'details' => $inner->getMessage(),
+            ]);
         }
-
-        jsonResponse(500, [
-            'ok'    => false,
-            'error' => 'MySQL connection failed (is XAMPP MySQL running?): ' . $e->getMessage(),
-        ]);
     }
+
+    ensureSchema($pdo);
+
+    return $pdo;
 }

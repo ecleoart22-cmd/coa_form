@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nexus GAM â€” Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261210u" />
+  <link rel="stylesheet" href="css/styles.css?v=20261210v" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -24,6 +24,14 @@
           </div>
         </div>
         <button class="icon-btn mobile-close" id="closeSidebarBtn" title="Close menu">&times;</button>
+      </div>
+
+      <div class="sidebar-user no-print" id="sidebarUser" hidden>
+        <div class="sidebar-user-meta">
+          <span class="sidebar-user-name" id="sidebarUserName"></span>
+          <span class="sidebar-user-role" id="sidebarUserRole">Signed in</span>
+        </div>
+        <button type="button" class="sidebar-logout-btn" id="logoutBtn">Logout</button>
       </div>
 
       <div class="sidebar-section-label" id="availableFormsLabel">Available Forms (3)</div>
@@ -155,6 +163,49 @@
     </div>
   </div>
 
+  <div class="auth-overlay no-print" id="authOverlay" hidden>
+    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="auth-brand">
+        <img class="auth-logo" src="logo.jpg" alt="Nexus GAM" />
+        <div>
+          <div class="auth-brand-title">Nexus GAM</div>
+          <div class="auth-brand-sub">Government Accounting Suite</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab is-active" id="authTabLogin" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabRegister" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="on">
+        <h2 id="authTitle">Sign in to your account</h2>
+        <p class="auth-hint">Use your MySQL account to access your saved records.</p>
+        <label class="auth-label" for="loginUsername">Username</label>
+        <input class="auth-input" id="loginUsername" name="username" type="text" autocomplete="username" required />
+        <label class="auth-label" for="loginPassword">Password</label>
+        <input class="auth-input" id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+        <div class="auth-error" id="loginError" aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="loginSubmitBtn">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" autocomplete="on" hidden>
+        <h2 class="auth-title-alt">Create an account</h2>
+        <p class="auth-hint">Your account will be saved in MySQL (coa_gam_system).</p>
+        <label class="auth-label" for="registerFullName">Full Name</label>
+        <input class="auth-input" id="registerFullName" name="full_name" type="text" autocomplete="name" required />
+        <label class="auth-label" for="registerUsername">Username</label>
+        <input class="auth-input" id="registerUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required />
+        <label class="auth-label" for="registerPassword">Password</label>
+        <input class="auth-input" id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" required />
+        <label class="auth-label" for="registerPassword2">Confirm Password</label>
+        <input class="auth-input" id="registerPassword2" name="password2" type="password" autocomplete="new-password" minlength="6" required />
+        <div class="auth-error" id="registerError" aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="registerSubmitBtn">Create Account</button>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop no-print" id="recordsModal" hidden>
     <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
       <div class="modal-header">
@@ -194,11 +245,13 @@
   </div>
 
   <script src="js/utils.js?v=20261210d"></script>
-  <script src="js/forms.js?v=20261210u"></script>
-  <script src="js/sample-data.js?v=20261210u"></script>
-  <script src="js/app.js?v=20261210u"></script>
+  <script src="js/forms.js?v=20261210v"></script>
+  <script src="js/sample-data.js?v=20261210v"></script>
+  <script src="js/app.js?v=20261210v"></script>
 </body>
 </html>
+
+
 
 
 
