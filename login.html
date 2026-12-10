@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — Nexus GAM</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261210w" />
+  <link rel="stylesheet" href="css/styles.css?v=20261210x" />
 </head>
 <body class="auth-page">
   <div class="ambient-shell" aria-hidden="true">
@@ -30,9 +30,9 @@
 
       <form id="loginForm" class="auth-form" autocomplete="on">
         <h1 id="authTitle">Sign in to your account</h1>
-        <p class="auth-hint">Use your MySQL account to access your saved records.</p>
-        <label class="auth-label" for="loginUsername">Username</label>
-        <input class="auth-input" id="loginUsername" name="username" type="text" autocomplete="username" required />
+        <p class="auth-hint">Sign in using your Gmail account (saved in MySQL).</p>
+        <label class="auth-label" for="loginUsername">Gmail address</label>
+        <input class="auth-input" id="loginUsername" name="username" type="email" autocomplete="email" placeholder="you@gmail.com" required />
         <label class="auth-label" for="loginPassword">Password</label>
         <input class="auth-input" id="loginPassword" name="password" type="password" autocomplete="current-password" required />
         <div class="auth-error" id="loginError" aria-live="polite"></div>
@@ -41,11 +41,11 @@
 
       <form id="registerForm" class="auth-form" autocomplete="on" hidden>
         <h1 class="auth-title-alt">Create an account</h1>
-        <p class="auth-hint">Your account will be saved in MySQL (coa_gam_system).</p>
+        <p class="auth-hint">Use your Gmail address. Your account will be saved in MySQL (coa_gam_system).</p>
         <label class="auth-label" for="registerFullName">Full Name</label>
         <input class="auth-input" id="registerFullName" name="full_name" type="text" autocomplete="name" required />
-        <label class="auth-label" for="registerUsername">Username</label>
-        <input class="auth-input" id="registerUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required />
+        <label class="auth-label" for="registerUsername">Gmail address</label>
+        <input class="auth-input" id="registerUsername" name="username" type="email" autocomplete="email" placeholder="you@gmail.com" required />
         <label class="auth-label" for="registerPassword">Password</label>
         <input class="auth-input" id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" required />
         <label class="auth-label" for="registerPassword2">Confirm Password</label>
@@ -58,6 +58,6 @@
     </div>
   </main>
 
-  <script src="js/login.js?v=20261210w"></script>
+  <script src="js/login.js?v=20261210x"></script>
 </body>
 </html>

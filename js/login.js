@@ -49,10 +49,14 @@
   loginForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     showError(loginError, '');
-    var username = document.getElementById('loginUsername').value.trim();
+    var username = document.getElementById('loginUsername').value.trim().toLowerCase();
     var password = document.getElementById('loginPassword').value;
     if (!username || !password) {
-      showError(loginError, 'Please enter your username and password.');
+      showError(loginError, 'Please enter your Gmail and password.');
+      return;
+    }
+    if (!/^[^s@]+@gmail.com$/i.test(username)) {
+      showError(loginError, 'Please use a valid @gmail.com address.');
       return;
     }
     loginSubmitBtn.disabled = true;
@@ -75,11 +79,15 @@
     e.preventDefault();
     showError(registerError, '');
     var fullName = document.getElementById('registerFullName').value.trim();
-    var username = document.getElementById('registerUsername').value.trim();
+    var username = document.getElementById('registerUsername').value.trim().toLowerCase();
     var password = document.getElementById('registerPassword').value;
     var password2 = document.getElementById('registerPassword2').value;
     if (!fullName || !username || !password) {
       showError(registerError, 'Please complete all fields.');
+      return;
+    }
+    if (!/^[^s@]+@gmail.com$/i.test(username)) {
+      showError(registerError, 'Please use a valid @gmail.com address.');
       return;
     }
     if (password.length < 6) {

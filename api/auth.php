@@ -23,14 +23,14 @@ if ($method === 'POST') {
 
     if ($action === 'register') {
         $fullName = trim((string) ($body['full_name'] ?? ''));
-        $username = strtolower(trim((string) ($body['username'] ?? '')));
+        $username = strtolower(trim((string) ($body['username'] ?? ($body['email'] ?? ''))));
         $password = (string) ($body['password'] ?? '');
 
         if ($fullName === '' || $username === '' || $password === '') {
-            jsonResponse(400, ['ok' => false, 'error' => 'Full name, username, and password are required.']);
+            jsonResponse(400, ['ok' => false, 'error' => 'Full name, Gmail address, and password are required.']);
         }
-        if (!preg_match('/^[a-z0-9._-]{3,40}$/', $username)) {
-            jsonResponse(400, ['ok' => false, 'error' => 'Username must be 3-40 chars (letters, numbers, dot, underscore, dash).']);
+        if (!filter_var($username, FILTER_VALIDATE_EMAIL) || !preg_match('/@gmail\.com$/i', $username)) {
+            jsonResponse(400, ['ok' => false, 'error' => 'Please use a valid @gmail.com email address.']);
         }
         if (strlen($password) < 6) {
             jsonResponse(400, ['ok' => false, 'error' => 'Password must be at least 6 characters.']);
@@ -39,7 +39,7 @@ if ($method === 'POST') {
         $check = $pdo->prepare('SELECT id FROM users WHERE username = :u LIMIT 1');
         $check->execute([':u' => $username]);
         if ($check->fetch()) {
-            jsonResponse(409, ['ok' => false, 'error' => 'Username already exists.']);
+            jsonResponse(409, ['ok' => false, 'error' => 'This Gmail account is already registered.']);
         }
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
@@ -61,11 +61,11 @@ if ($method === 'POST') {
     }
 
     if ($action === 'login') {
-        $username = strtolower(trim((string) ($body['username'] ?? '')));
+        $username = strtolower(trim((string) ($body['username'] ?? ($body['email'] ?? ''))));
         $password = (string) ($body['password'] ?? '');
 
         if ($username === '' || $password === '') {
-            jsonResponse(400, ['ok' => false, 'error' => 'Username and password are required.']);
+            jsonResponse(400, ['ok' => false, 'error' => 'Gmail address and password are required.']);
         }
 
         $stmt = $pdo->prepare('SELECT id, full_name, username, password_hash FROM users WHERE username = :u LIMIT 1');
@@ -73,7 +73,7 @@ if ($method === 'POST') {
         $row = $stmt->fetch();
 
         if (!$row || !password_verify($password, (string) $row['password_hash'])) {
-            jsonResponse(401, ['ok' => false, 'error' => 'Invalid username or password.']);
+            jsonResponse(401, ['ok' => false, 'error' => 'Invalid Gmail or password.']);
         }
 
         $_SESSION['auth_user'] = [

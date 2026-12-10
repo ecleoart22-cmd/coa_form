@@ -1034,7 +1034,7 @@
       els.sidebarUser.hidden = !signedIn;
       if (signedIn) {
         els.sidebarUserName.textContent = user.fullName || user.username;
-        els.sidebarUserRole.textContent = '@' + user.username;
+        els.sidebarUserRole.textContent = user.username;
       }
     }
   }

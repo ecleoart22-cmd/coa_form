@@ -35,7 +35,7 @@ function ensureSchema(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS `users` (
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
             `full_name` VARCHAR(120) NOT NULL,
-            `username` VARCHAR(40) NOT NULL,
+            `username` VARCHAR(191) NOT NULL,
             `password_hash` VARCHAR(255) NOT NULL,
             `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -94,6 +94,11 @@ function ensureSchema(PDO $pdo): void
              ADD COLUMN `deleted_at` DATETIME NULL DEFAULT NULL AFTER `form_data`,
              ADD KEY `idx_deleted_at` (`deleted_at`)"
         );
+    }
+
+    $userCol = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'username'")->fetch();
+    if ($userCol && stripos((string) ($userCol['Type'] ?? ''), 'varchar(40)') !== false) {
+        $pdo->exec("ALTER TABLE `users` MODIFY COLUMN `username` VARCHAR(191) NOT NULL");
     }
 }
 
