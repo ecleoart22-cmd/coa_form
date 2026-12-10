@@ -22,53 +22,50 @@
     showError(registerError, '');
   }
 
-  async function api(url, options) {
-    var resp = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
-    var json = await resp.json().catch(function () { return {}; });
-    if (!resp.ok || !json.ok) {
-      var err = new Error(json.error || 'Request failed.');
-      err.status = resp.status;
-      throw err;
-    }
-    return json;
-  }
-
   function redirectHome() {
     window.location.href = 'index.html';
   }
 
-  async function checkExistingSession() {
-    try {
-      var res = await api('api/auth.php');
-      if (res.authenticated) redirectHome();
-    } catch (_) {
-      // stay on login page (e.g. opened as file or backend unavailable)
+  function getClient() {
+    if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY || window.SUPABASE_URL.indexOf('YOUR-PROJECT') !== -1) {
+      return null;
     }
+    return window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  }
+
+  var sb = getClient();
+
+  async function checkExistingSession() {
+    if (!sb) {
+      showError(loginError, 'Supabase is not configured yet. Set SUPABASE_URL and SUPABASE_ANON_KEY in js/supabase-config.js.');
+      return;
+    }
+    var res = await sb.auth.getSession();
+    if (res.data && res.data.session) redirectHome();
   }
 
   loginForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     showError(loginError, '');
-    var username = document.getElementById('loginUsername').value.trim().toLowerCase();
+    if (!sb) { showError(loginError, 'Supabase is not configured yet.'); return; }
+    var email = document.getElementById('loginUsername').value.trim().toLowerCase();
     var password = document.getElementById('loginPassword').value;
-    if (!username || !password) {
+    if (!email || !password) {
       showError(loginError, 'Please enter your Gmail and password.');
       return;
     }
-    if (!/^[^s@]+@gmail.com$/i.test(username)) {
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
       showError(loginError, 'Please use a valid @gmail.com address.');
       return;
     }
     loginSubmitBtn.disabled = true;
     loginSubmitBtn.textContent = 'Signing in...';
     try {
-      await api('api/auth.php', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'login', username: username, password: password })
-      });
+      var result = await sb.auth.signInWithPassword({ email: email, password: password });
+      if (result.error) throw result.error;
       redirectHome();
     } catch (err) {
-      showError(loginError, err.message || 'Sign in failed.');
+      showError(loginError, (err && err.message) || 'Sign in failed.');
     } finally {
       loginSubmitBtn.disabled = false;
       loginSubmitBtn.textContent = 'Sign In';
@@ -78,15 +75,16 @@
   registerForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     showError(registerError, '');
+    if (!sb) { showError(registerError, 'Supabase is not configured yet.'); return; }
     var fullName = document.getElementById('registerFullName').value.trim();
-    var username = document.getElementById('registerUsername').value.trim().toLowerCase();
+    var email = document.getElementById('registerUsername').value.trim().toLowerCase();
     var password = document.getElementById('registerPassword').value;
     var password2 = document.getElementById('registerPassword2').value;
-    if (!fullName || !username || !password) {
+    if (!fullName || !email || !password) {
       showError(registerError, 'Please complete all fields.');
       return;
     }
-    if (!/^[^s@]+@gmail.com$/i.test(username)) {
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
       showError(registerError, 'Please use a valid @gmail.com address.');
       return;
     }
@@ -101,13 +99,23 @@
     registerSubmitBtn.disabled = true;
     registerSubmitBtn.textContent = 'Creating account...';
     try {
-      await api('api/auth.php', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'register', full_name: fullName, username: username, password: password })
+      var result = await sb.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: { full_name: fullName } }
       });
-      redirectHome();
+      if (result.error) throw result.error;
+      // If email confirmation is disabled in Supabase, session exists now.
+      if (result.data && result.data.session) {
+        redirectHome();
+        return;
+      }
+      // Email confirmation enabled: try sign-in (will fail until confirmed) and show message.
+      showError(registerError, 'Account created. Please check your Gmail to confirm, then sign in.');
+      setTab('login');
+      showError(loginError, 'Account created. Confirm your Gmail, then sign in.');
     } catch (err) {
-      showError(registerError, err.message || 'Could not create account.');
+      showError(registerError, (err && err.message) || 'Could not create account.');
     } finally {
       registerSubmitBtn.disabled = false;
       registerSubmitBtn.textContent = 'Create Account';

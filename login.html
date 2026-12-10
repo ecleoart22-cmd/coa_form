@@ -30,7 +30,7 @@
 
       <form id="loginForm" class="auth-form" autocomplete="on">
         <h1 id="authTitle">Sign in to your account</h1>
-        <p class="auth-hint">Sign in using your Gmail account (saved in MySQL).</p>
+        <p class="auth-hint">Sign in using your Gmail account.</p>
         <label class="auth-label" for="loginUsername">Gmail address</label>
         <input class="auth-input" id="loginUsername" name="username" type="email" autocomplete="email" placeholder="you@gmail.com" required />
         <label class="auth-label" for="loginPassword">Password</label>
@@ -41,7 +41,7 @@
 
       <form id="registerForm" class="auth-form" autocomplete="on" hidden>
         <h1 class="auth-title-alt">Create an account</h1>
-        <p class="auth-hint">Use your Gmail address. Your account will be saved in MySQL (coa_gam_system).</p>
+        <p class="auth-hint">Use your Gmail address to create your account.</p>
         <label class="auth-label" for="registerFullName">Full Name</label>
         <input class="auth-input" id="registerFullName" name="full_name" type="text" autocomplete="name" required />
         <label class="auth-label" for="registerUsername">Gmail address</label>
@@ -54,10 +54,12 @@
         <button type="submit" class="btn btn-primary auth-submit" id="registerSubmitBtn">Create Account</button>
       </form>
 
-      <p class="auth-footnote">Local MySQL account &bull; Nexus GAM</p>
+      <p class="auth-footnote">Cloud login (Supabase) &bull; Nexus GAM</p>
     </div>
   </main>
 
-  <script src="js/login.js?v=20261210x"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js?v=20261211a"></script>
+  <script src="js/login.js?v=20261211a"></script>
 </body>
 </html>
