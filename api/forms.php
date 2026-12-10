@@ -107,9 +107,16 @@ if ($method === 'GET') {
 
     $q = trim((string) ($_GET['q'] ?? ''));
     $formId = trim((string) ($_GET['form_id'] ?? ''));
+    $status = trim((string) ($_GET['status'] ?? 'active'));
 
     $where = [];
     $params = [];
+
+    if ($status === 'deleted') {
+        $where[] = '`deleted_at` IS NOT NULL';
+    } elseif ($status !== 'all') {
+        $where[] = '`deleted_at` IS NULL';
+    }
 
     if ($formId !== '') {
         $where[] = '`form_id` = :form_id';
@@ -151,7 +158,7 @@ if ($method === 'GET') {
         $where[] = '(' . implode(' OR ', $searchParts) . ')';
     }
 
-    $sql = 'SELECT `id`, `form_id`, `appendix`, `form_title`, `record_label`, `reference_no`, `entity_name`, `fund_cluster`, `payee_or_party`, `record_date`, `total_amount`, `created_at`, `updated_at`
+    $sql = 'SELECT `id`, `form_id`, `appendix`, `form_title`, `record_label`, `reference_no`, `entity_name`, `fund_cluster`, `payee_or_party`, `record_date`, `total_amount`, `deleted_at`, `created_at`, `updated_at`
             FROM `form_records`';
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -166,6 +173,26 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    if (isset($_GET['restore'])) {
+        $id = (int) $_GET['restore'];
+        if ($id <= 0) {
+            jsonResponse(400, ['ok' => false, 'error' => 'Valid record id is required for restore.']);
+        }
+
+        $stmt = $pdo->prepare('UPDATE `form_records` SET `deleted_at` = NULL WHERE `id` = :id AND `deleted_at` IS NOT NULL');
+        $stmt->execute([':id' => $id]);
+
+        if ($stmt->rowCount() === 0) {
+            $check = $pdo->prepare('SELECT `id` FROM `form_records` WHERE `id` = :id');
+            $check->execute([':id' => $id]);
+            if (!$check->fetch()) {
+                jsonResponse(404, ['ok' => false, 'error' => 'Record not found in Recently Deleted.']);
+            }
+        }
+
+        jsonResponse(200, ['ok' => true, 'id' => $id, 'message' => 'Restored from Recently Deleted.']);
+    }
+
     $payload = readJsonBody();
     $meta = extractMetadata($payload);
     if ($meta['form_id'] === '') {
@@ -228,14 +255,29 @@ if ($method === 'DELETE') {
         jsonResponse(400, ['ok' => false, 'error' => 'Valid record id is required for delete.']);
     }
 
-    $stmt = $pdo->prepare('DELETE FROM `form_records` WHERE `id` = :id');
+    $purge = isset($_GET['purge']) && $_GET['purge'] !== '' && $_GET['purge'] !== '0';
+
+    if ($purge) {
+        $stmt = $pdo->prepare('DELETE FROM `form_records` WHERE `id` = :id');
+        $stmt->execute([':id' => $id]);
+        if ($stmt->rowCount() === 0) {
+            jsonResponse(404, ['ok' => false, 'error' => 'Record not found.']);
+        }
+        jsonResponse(200, ['ok' => true, 'id' => $id, 'message' => 'Permanently deleted from MySQL.']);
+    }
+
+    $stmt = $pdo->prepare('UPDATE `form_records` SET `deleted_at` = NOW() WHERE `id` = :id AND `deleted_at` IS NULL');
     $stmt->execute([':id' => $id]);
 
     if ($stmt->rowCount() === 0) {
-        jsonResponse(404, ['ok' => false, 'error' => 'Record not found.']);
+        $check = $pdo->prepare('SELECT `id` FROM `form_records` WHERE `id` = :id');
+        $check->execute([':id' => $id]);
+        if (!$check->fetch()) {
+            jsonResponse(404, ['ok' => false, 'error' => 'Record not found.']);
+        }
     }
 
-    jsonResponse(200, ['ok' => true, 'id' => $id, 'message' => 'Deleted from MySQL.']);
+    jsonResponse(200, ['ok' => true, 'id' => $id, 'message' => 'Moved to Recently Deleted.']);
 }
 
 jsonResponse(405, ['ok' => false, 'error' => 'Method not allowed.']);

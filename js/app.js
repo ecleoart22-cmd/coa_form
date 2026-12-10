@@ -3,6 +3,7 @@
 
   const STORAGE_KEY_STATES = 'gam_forms_states_v1';
   const STORAGE_KEY_DRAFTS = 'gam_forms_drafts_v1';
+  const STORAGE_KEY_DELETED_DRAFTS = 'gam_forms_deleted_drafts_v1';
   const STORAGE_KEY_ACTIVE = 'gam_forms_active_id_v1';
   const STORAGE_KEY_LOCKED = 'gam_forms_locked_v1';
   const STORAGE_KEY_SAMPLE_SEEDED = 'gam_forms_rci_2026_06_seeded_v4';
@@ -61,10 +62,9 @@
     saveNewRecordBtn: document.getElementById('saveNewRecordBtn'),
     recordsSearchInput: document.getElementById('recordsSearchInput'),
     recordsFilterSelect: document.getElementById('recordsFilterSelect'),
-    seedDbBtn: document.getElementById('seedDbBtn'),
     recordsBreakdown: document.getElementById('recordsBreakdown'),
-    exportBackupBtn: document.getElementById('exportBackupBtn'),
-    exportCsvBtn: document.getElementById('exportCsvBtn'),
+    deletedRecordsBtn: document.getElementById('deletedRecordsBtn'),
+    deletedRecordsCount: document.getElementById('deletedRecordsCount'),
     importRecordsBtn: document.getElementById('importRecordsBtn'),
     recordsList: document.getElementById('recordsList'),
   };
@@ -74,10 +74,13 @@
     autoCalc: true,
     statesByForm: {},
     localDrafts: [],
+    deletedDrafts: [],
     pagePrefsByForm: {},
     lockedByForm: {},
     dbConnected: false,
     dbRecords: [],
+    dbDeletedRecords: [],
+    recordsView: 'active',
     dbAllRecords: [],
     loadedRecordByForm: {},
   };
@@ -140,6 +143,7 @@
   function loadStorage() {
     appState.statesByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_STATES), {});
     appState.localDrafts = safeJsonParse(localStorage.getItem(STORAGE_KEY_DRAFTS), []);
+    appState.deletedDrafts = safeJsonParse(localStorage.getItem(STORAGE_KEY_DELETED_DRAFTS), []);
     appState.lockedByForm = safeJsonParse(localStorage.getItem(STORAGE_KEY_LOCKED), {});
     const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
     if (savedActive && (savedActive === 'dashboard' || getFormDef(savedActive))) {
@@ -287,6 +291,13 @@
     try {
       localStorage.setItem(STORAGE_KEY_DRAFTS, JSON.stringify(appState.localDrafts));
       updateRecordsBadge();
+    } catch (_) {}
+  }
+
+  function persistDeletedDrafts() {
+    try {
+      localStorage.setItem(STORAGE_KEY_DELETED_DRAFTS, JSON.stringify(appState.deletedDrafts));
+      updateDeletedCount();
     } catch (_) {}
   }
 
@@ -1042,9 +1053,6 @@
       els.dbStatusBadge.textContent = 'MySQL: coa_gam_system';
       els.dbStatusBadge.className = 'db-badge db-mysql';
       els.dbStatusBadge.title = 'Connected to PHP + MySQL (coa_gam_system)';
-      els.seedDbBtn.hidden = false;
-      els.seedDbBtn.textContent = 'Seed Sample DB';
-      els.seedDbBtn.title = 'Insert June 2026 sample records into MySQL';
       els.recordsModalSub.textContent = 'Connected to MySQL (coa_gam_system) â€” Save, update, load, search & delete';
       if (typeof count === 'number') {
         els.recordsCount.textContent = String(count);
@@ -1054,9 +1062,6 @@
       els.dbStatusBadge.textContent = 'Local Mode';
       els.dbStatusBadge.className = 'db-badge db-local';
       els.dbStatusBadge.title = 'Offline browser storage (run on localhost PHP + MySQL for DB sync)';
-      els.seedDbBtn.hidden = false;
-      els.seedDbBtn.textContent = 'Seed Sample Records';
-      els.seedDbBtn.title = 'Restore all June 2026 sample records into browser storage';
       els.recordsModalSub.textContent = 'Offline Local Mode â€” Saved in browser storage';
       updateRecordsBadge();
     }
@@ -1065,17 +1070,22 @@
 
   async function fetchDbRecords() {
     if (!appState.dbConnected) return;
-    const q = encodeURIComponent(els.recordsSearchInput.value.trim());
-    const f = encodeURIComponent(els.recordsFilterSelect.value);
-    const res = await apiRequest('api/forms.php?q=' + q + '&form_id=' + f);
-    appState.dbRecords = (res.records || []).filter(
+    const q = els.recordsSearchInput.value.trim();
+    const f = els.recordsFilterSelect.value;
+    const res = await apiRequest(
+      'api/forms.php?status=all&q=' + encodeURIComponent(q) + '&form_id=' + encodeURIComponent(f)
+    );
+    const kept = (res.records || []).filter(
       (rec) => KEPT_FORM_IDS.indexOf(rec.form_id) !== -1
     );
+    appState.dbRecords = kept.filter((rec) => !rec.deleted_at);
+    appState.dbDeletedRecords = kept.filter((rec) => rec.deleted_at);
     if (!q && !f) {
       appState.dbAllRecords = appState.dbRecords.slice();
       els.recordsCount.textContent = String(appState.dbRecords.length);
       syncSideRecordsCount();
     }
+    updateDeletedCount();
   }
 
   function syncSideRecordsCount() {
@@ -1204,7 +1214,24 @@
         appState.localDrafts.filter((d) => KEPT_FORM_IDS.indexOf(d.formId) !== -1).length
       );
     }
+    updateDeletedCount();
     syncSideRecordsCount();
+  }
+
+  function updateDeletedCount() {
+    if (!els.deletedRecordsCount) return;
+    const count = appState.dbConnected ? appState.dbDeletedRecords.length : appState.deletedDrafts.length;
+    els.deletedRecordsCount.textContent = String(count);
+  }
+
+  function updateRecordsViewButtons() {
+    if (!els.deletedRecordsBtn) return;
+    const deletedView = appState.recordsView === 'deleted';
+    els.deletedRecordsBtn.classList.toggle('is-active', deletedView);
+    if (els.recordsBreakdown) {
+      els.recordsBreakdown.classList.toggle('is-muted', deletedView);
+    }
+    updateDeletedCount();
   }
 
   async function saveNewToDbOrLocal(label) {
@@ -1363,11 +1390,16 @@
 
   function renderRecordsList() {
     renderRecordsBreakdown();
+    updateRecordsViewButtons();
+    if (appState.recordsView === 'deleted') {
+      renderDeletedRecordsList();
+      return;
+    }
     if (appState.dbConnected) {
       const list = appState.dbRecords;
       if (!list.length) {
         els.recordsList.innerHTML =
-          '<div class="empty-state">No matching records in MySQL. Click <strong>Save as New</strong> or <strong>Seed Sample DB</strong> to populate sample records.</div>';
+          '<div class="empty-state">No matching records in MySQL. Click <strong>Save as New</strong> or <strong>Import File</strong> to add records.</div>';
         return;
       }
       els.recordsList.innerHTML = list
@@ -1435,6 +1467,79 @@
       .join('');
   }
 
+  function renderDeletedRecordsList() {
+    const q = els.recordsSearchInput.value.trim().toLowerCase();
+    const f = els.recordsFilterSelect.value;
+
+    if (appState.dbConnected) {
+      const list = appState.dbDeletedRecords;
+      if (!list.length) {
+        els.recordsList.innerHTML =
+          '<div class="empty-state">No recently deleted records.</div>';
+        return;
+      }
+      els.recordsList.innerHTML = list
+        .map((rec) => {
+          const amtNum = Number(rec.total_amount || 0);
+          const amtText = amtNum > 0 ? ' &bull; \u20B1' + amtNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+          return (
+            '<div class="draft-item is-deleted">' +
+            '<div>' +
+            '<div class="draft-meta-title">#' + rec.id + ' &mdash; ' + esc(rec.record_label) + '</div>' +
+            '<div class="draft-meta-sub">' +
+            esc(rec.appendix + ' (' + rec.form_title + ')') +
+            amtText +
+            ' &bull; Deleted ' + esc(rec.deleted_at || '') +
+            '</div>' +
+            '</div>' +
+            '<div class="draft-actions">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-restore-db="' + rec.id + '">Restore</button>' +
+            '<button type="button" class="btn btn-danger-outline btn-sm" data-purge-db="' + rec.id + '">Delete Forever</button>' +
+            '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+      return;
+    }
+
+    const filtered = appState.deletedDrafts
+      .map((d, idx) => ({ d, idx }))
+      .filter(({ d }) => {
+        if (KEPT_FORM_IDS.indexOf(d.formId) === -1) return false;
+        if (f && d.formId !== f) return false;
+        if (!q) return true;
+        return searchMatchesText(localDraftSearchText(d), q);
+      });
+
+    if (!filtered.length) {
+      els.recordsList.innerHTML =
+        '<div class="empty-state">No recently deleted drafts.</div>';
+      return;
+    }
+
+    els.recordsList.innerHTML = filtered
+      .map(({ d, idx }) => {
+        const def = getFormDef(d.formId);
+        const label = def ? def.appendix + ' \u2014 ' + def.title : d.formId;
+        const amtRaw = (d.data && (d.data.grandTotal || d.data.amountDue || d.data.totalAmount || d.data.totalDebit)) || '';
+        const amtText = amtRaw ? ' &bull; \u20B1' + esc(String(amtRaw)) : '';
+        return (
+          '<div class="draft-item is-deleted">' +
+          '<div>' +
+          '<div class="draft-meta-title">' + esc(d.name) + '</div>' +
+          '<div class="draft-meta-sub">' + esc(label) + amtText + ' &bull; Deleted ' + esc(d.deletedAt || '') + '</div>' +
+          '</div>' +
+          '<div class="draft-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-restore-local="' + idx + '">Restore</button>' +
+          '<button type="button" class="btn btn-danger-outline btn-sm" data-purge-local="' + idx + '">Delete Forever</button>' +
+          '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
   function openRecordsModal(focusLabel) {
     const def = getActiveFormDef();
     const state = getActiveState();
@@ -1447,6 +1552,8 @@
     }
 
     els.recordsModal.hidden = false;
+    appState.recordsView = 'active';
+    updateRecordsViewButtons();
     if (focusLabel) {
       setTimeout(() => {
         els.recordLabelInput.focus();
@@ -1957,18 +2064,6 @@
       showToast('Exported ' + def.appendix + ' (' + def.title + ') as JSON for backup or sharing.', 'ok');
     });
 
-    if (els.exportBackupBtn) {
-      els.exportBackupBtn.addEventListener('click', () => {
-        exportFullBackup().catch((err) => showToast('Backup export failed: ' + err.message, 'error'));
-      });
-    }
-
-    if (els.exportCsvBtn) {
-      els.exportCsvBtn.addEventListener('click', () => {
-        exportRecordsCsv();
-      });
-    }
-
     if (els.importRecordsBtn) {
       els.importRecordsBtn.addEventListener('click', () => {
         els.importFileInput.value = '';
@@ -2068,6 +2163,16 @@
 
     els.recordsBtn.addEventListener('click', () => openRecordsModal(false));
 
+    els.deletedRecordsBtn.addEventListener('click', () => {
+      appState.recordsView = appState.recordsView === 'deleted' ? 'active' : 'deleted';
+      updateRecordsViewButtons();
+      if (appState.dbConnected) {
+        fetchDbRecords().then(renderRecordsList).catch(() => {});
+      } else {
+        renderRecordsList();
+      }
+    });
+
     els.sideSearchInput.addEventListener('input', () => {
       clearTimeout(sideSearchTimer);
       sideSearchTimer = setTimeout(runSideSearch, 240);
@@ -2147,6 +2252,8 @@
       }
       const pill = e.target.closest('[data-filter-form]');
       if (pill) {
+        appState.recordsView = 'active';
+        updateRecordsViewButtons();
         els.recordsFilterSelect.value = pill.getAttribute('data-filter-form') || '';
         if (appState.dbConnected) {
           fetchDbRecords().then(renderRecordsList).catch(() => {});
@@ -2206,22 +2313,6 @@
       }
     });
 
-    els.seedDbBtn.addEventListener('click', async () => {
-      try {
-        if (appState.dbConnected) {
-          await seedAllSampleDataToDb();
-        } else {
-          seedLocalSampleRecords();
-          renderRecordsList();
-          if (appState.activeFormId === 'dashboard') {
-            renderDashboard();
-          }
-        }
-      } catch (err) {
-        showToast('Seed failed: ' + err.message, 'error');
-      }
-    });
-
     els.recordsList.addEventListener('click', async (e) => {
       const loadDbBtn = e.target.closest('[data-load-db]');
       if (loadDbBtn) {
@@ -2237,7 +2328,7 @@
       const delDbBtn = e.target.closest('[data-del-db]');
       if (delDbBtn) {
         const id = Number(delDbBtn.getAttribute('data-del-db'));
-        if (!confirm('Delete MySQL record #' + id + '?')) return;
+        if (!confirm('Move MySQL record #' + id + ' to Recently Deleted?')) return;
         try {
           await apiRequest('api/forms.php?id=' + id, { method: 'DELETE' });
           Object.keys(appState.loadedRecordByForm).forEach((fid) => {
@@ -2248,9 +2339,38 @@
           await fetchDbRecords();
           updateSaveButtonLabel();
           renderRecordsList();
-          showToast('Deleted record #' + id + '.', 'ok');
+          showToast('Moved record #' + id + ' to Recently Deleted.', 'ok');
         } catch (err) {
           showToast('Delete failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const restoreDbBtn = e.target.closest('[data-restore-db]');
+      if (restoreDbBtn) {
+        const id = Number(restoreDbBtn.getAttribute('data-restore-db'));
+        try {
+          await apiRequest('api/forms.php?restore=' + id, { method: 'POST' });
+          await fetchDbRecords();
+          renderRecordsList();
+          showToast('Restored record #' + id + '.', 'ok');
+        } catch (err) {
+          showToast('Restore failed: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const purgeDbBtn = e.target.closest('[data-purge-db]');
+      if (purgeDbBtn) {
+        const id = Number(purgeDbBtn.getAttribute('data-purge-db'));
+        if (!confirm('Permanently delete MySQL record #' + id + '? This cannot be undone.')) return;
+        try {
+          await apiRequest('api/forms.php?id=' + id + '&purge=1', { method: 'DELETE' });
+          await fetchDbRecords();
+          renderRecordsList();
+          showToast('Record #' + id + ' permanently deleted.', 'ok');
+        } catch (err) {
+          showToast('Permanent delete failed: ' + err.message, 'error');
         }
         return;
       }
@@ -2265,10 +2385,41 @@
       const delLocalBtn = e.target.closest('[data-del-local]');
       if (delLocalBtn) {
         const idx = Number(delLocalBtn.getAttribute('data-del-local'));
+        const draft = appState.localDrafts[idx];
+        if (!draft) return;
         appState.localDrafts.splice(idx, 1);
+        appState.deletedDrafts.unshift(Object.assign({}, draft, { deletedAt: new Date().toLocaleString() }));
         persistLocalDrafts();
+        persistDeletedDrafts();
         renderRecordsList();
-        showToast('Deleted local draft.', 'ok');
+        showToast('Moved local draft to Recently Deleted.', 'ok');
+        return;
+      }
+
+      const restoreLocalBtn = e.target.closest('[data-restore-local]');
+      if (restoreLocalBtn) {
+        const idx = Number(restoreLocalBtn.getAttribute('data-restore-local'));
+        const draft = appState.deletedDrafts[idx];
+        if (!draft) return;
+        appState.deletedDrafts.splice(idx, 1);
+        const restored = Object.assign({}, draft);
+        delete restored.deletedAt;
+        appState.localDrafts.unshift(restored);
+        persistLocalDrafts();
+        persistDeletedDrafts();
+        renderRecordsList();
+        showToast('Restored local draft.', 'ok');
+        return;
+      }
+
+      const purgeLocalBtn = e.target.closest('[data-purge-local]');
+      if (purgeLocalBtn) {
+        const idx = Number(purgeLocalBtn.getAttribute('data-purge-local'));
+        if (!confirm('Permanently delete this draft? This cannot be undone.')) return;
+        appState.deletedDrafts.splice(idx, 1);
+        persistDeletedDrafts();
+        renderRecordsList();
+        showToast('Draft permanently deleted.', 'ok');
       }
     });
   }

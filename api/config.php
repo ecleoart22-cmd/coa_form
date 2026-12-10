@@ -64,6 +64,15 @@ function ensureSchema(PDO $pdo): void
             PRIMARY KEY (`setting_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+
+    $hasDeletedAt = $pdo->query("SHOW COLUMNS FROM `form_records` LIKE 'deleted_at'")->fetch();
+    if (!$hasDeletedAt) {
+        $pdo->exec(
+            "ALTER TABLE `form_records`
+             ADD COLUMN `deleted_at` DATETIME NULL DEFAULT NULL AFTER `form_data`,
+             ADD KEY `idx_deleted_at` (`deleted_at`)"
+        );
+    }
 }
 
 function getDb(): PDO

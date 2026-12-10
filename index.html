@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nexus GAM â€” Government Accounting Forms</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261210t" />
+  <link rel="stylesheet" href="css/styles.css?v=20261210u" />
   <style id="dynamic-page-style"></style>
 </head>
 <body>
@@ -181,9 +181,9 @@
             <select id="recordsFilterSelect" class="records-form-select" title="Filter saved records by form">
               <option value="">All Forms</option>
             </select>
-            <button class="btn btn-secondary btn-sm" id="seedDbBtn" type="button" title="Insert sample records into the system">Seed Sample Records</button>
-            <button class="btn btn-secondary btn-sm" id="exportBackupBtn" type="button" title="Export all forms and saved records as a portable JSON backup">Export Backup</button>
-            <button class="btn btn-secondary btn-sm" id="exportCsvBtn" type="button" title="Export filtered records summary as CSV">Export CSV</button>
+            <button class="btn btn-secondary btn-sm records-deleted-btn" id="deletedRecordsBtn" type="button" title="Show recently deleted records">
+              Recently Deleted <span class="badge-count" id="deletedRecordsCount">0</span>
+            </button>
             <button class="btn btn-accent btn-sm" id="importRecordsBtn" type="button" title="Import CSV, JSON backup, or form JSON into Records">Import File</button>
           </div>
         </div>
@@ -194,9 +194,9 @@
   </div>
 
   <script src="js/utils.js?v=20261210d"></script>
-  <script src="js/forms.js?v=20261210t"></script>
-  <script src="js/sample-data.js?v=20261210t"></script>
-  <script src="js/app.js?v=20261210t"></script>
+  <script src="js/forms.js?v=20261210u"></script>
+  <script src="js/sample-data.js?v=20261210u"></script>
+  <script src="js/app.js?v=20261210u"></script>
 </body>
 </html>
 

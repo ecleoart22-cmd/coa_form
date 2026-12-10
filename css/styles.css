@@ -1825,6 +1825,27 @@ tr:hover .row-del-btn,
   gap: 6px;
 }
 
+.records-deleted-btn.is-active {
+  background: linear-gradient(135deg, #b91c1c, #ef4444);
+  border-color: rgba(254, 202, 202, 0.6);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(239, 68, 68, 0.75);
+}
+
+.records-breakdown.is-muted {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.draft-item.is-deleted {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.09), rgba(6, 22, 14, 0.86));
+}
+
+.draft-item.is-deleted .draft-meta-title {
+  color: #fecdd3;
+}
+
 .drafts-list {
   display: flex;
   flex-direction: column;
