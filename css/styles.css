@@ -3301,3 +3301,25 @@ tr:hover .row-del-btn,
 
 body.auth-locked { overflow: hidden; }
 
+/* Separate login page */
+body.auth-page {
+  min-height: 100vh;
+  overflow: auto;
+}
+.auth-page-main {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+.auth-form h1 { margin: 0 0 6px; font-size: 22px; color: #f0fdf4; }
+.auth-footnote {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: #6ee7a8;
+  opacity: 0.75;
+}

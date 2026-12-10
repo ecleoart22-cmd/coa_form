@@ -43,21 +43,6 @@
     sidePrintBtn: document.getElementById('sidePrintBtn'),
     sideSearchInput: document.getElementById('sideSearchInput'),
     sideSearchResults: document.getElementById('sideSearchResults'),
-    authOverlay: document.getElementById('authOverlay'),
-    authTabLogin: document.getElementById('authTabLogin'),
-    authTabRegister: document.getElementById('authTabRegister'),
-    loginForm: document.getElementById('loginForm'),
-    registerForm: document.getElementById('registerForm'),
-    loginError: document.getElementById('loginError'),
-    registerError: document.getElementById('registerError'),
-    loginSubmitBtn: document.getElementById('loginSubmitBtn'),
-    registerSubmitBtn: document.getElementById('registerSubmitBtn'),
-    loginUsername: document.getElementById('loginUsername'),
-    loginPassword: document.getElementById('loginPassword'),
-    registerFullName: document.getElementById('registerFullName'),
-    registerUsername: document.getElementById('registerUsername'),
-    registerPassword: document.getElementById('registerPassword'),
-    registerPassword2: document.getElementById('registerPassword2'),
     sidebarUser: document.getElementById('sidebarUser'),
     sidebarUserName: document.getElementById('sidebarUserName'),
     sidebarUserRole: document.getElementById('sidebarUserRole'),
@@ -1042,31 +1027,6 @@
   }
 
 
-  function showAuthError(el, msg) {
-    if (el) el.textContent = msg || '';
-  }
-
-  function setAuthTab(tab) {
-    const isLogin = tab !== 'register';
-    els.authTabLogin.classList.toggle('is-active', isLogin);
-    els.authTabRegister.classList.toggle('is-active', !isLogin);
-    els.loginForm.hidden = !isLogin;
-    els.registerForm.hidden = isLogin;
-    showAuthError(els.loginError, '');
-    showAuthError(els.registerError, '');
-  }
-
-  function showAuthOverlay(tab) {
-    setAuthTab(tab || 'login');
-    els.authOverlay.hidden = false;
-    document.body.classList.add('auth-locked');
-  }
-
-  function hideAuthOverlay() {
-    els.authOverlay.hidden = true;
-    document.body.classList.remove('auth-locked');
-  }
-
   function applyCurrentUser(user) {
     appState.currentUser = user || null;
     const signedIn = !!(user && user.username);
@@ -1079,96 +1039,27 @@
     }
   }
 
+  function redirectToLogin() {
+    window.location.href = 'login.html';
+  }
+
   async function refreshAuthState() {
     if (window.location.protocol === 'file:') {
       appState.authReady = false;
-      hideAuthOverlay();
       return null;
     }
     try {
       const res = await apiRequest('api/auth.php');
       applyCurrentUser(res.user || null);
       appState.authReady = true;
-      if (res.authenticated) {
-        hideAuthOverlay();
-      } else {
-        showAuthOverlay('login');
+      if (!res.authenticated) {
+        redirectToLogin();
+        return null;
       }
       return res.user || null;
     } catch (_) {
       appState.authReady = false;
-      hideAuthOverlay();
       return null;
-    }
-  }
-
-  async function handleLoginSubmit(e) {
-    e.preventDefault();
-    showAuthError(els.loginError, '');
-    const username = els.loginUsername.value.trim();
-    const password = els.loginPassword.value;
-    if (!username || !password) {
-      showAuthError(els.loginError, 'Please enter your username and password.');
-      return;
-    }
-    els.loginSubmitBtn.disabled = true;
-    try {
-      const res = await apiRequest('api/auth.php', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'login', username, password }),
-      });
-      applyCurrentUser(res.user || null);
-      hideAuthOverlay();
-      els.loginPassword.value = '';
-      await fetchDbRecords();
-      updateSaveButtonLabel();
-      renderRecordsList();
-      if (appState.activeFormId === 'dashboard') renderDashboard();
-      showToast('Signed in as ' + ((res.user && (res.user.fullName || res.user.username)) || username) + '.', 'ok');
-    } catch (err) {
-      showAuthError(els.loginError, err.message || 'Sign in failed.');
-    } finally {
-      els.loginSubmitBtn.disabled = false;
-    }
-  }
-
-  async function handleRegisterSubmit(e) {
-    e.preventDefault();
-    showAuthError(els.registerError, '');
-    const fullName = els.registerFullName.value.trim();
-    const username = els.registerUsername.value.trim();
-    const password = els.registerPassword.value;
-    const password2 = els.registerPassword2.value;
-    if (!fullName || !username || !password) {
-      showAuthError(els.registerError, 'Please complete all fields.');
-      return;
-    }
-    if (password.length < 6) {
-      showAuthError(els.registerError, 'Password must be at least 6 characters.');
-      return;
-    }
-    if (password !== password2) {
-      showAuthError(els.registerError, 'Passwords do not match.');
-      return;
-    }
-    els.registerSubmitBtn.disabled = true;
-    try {
-      const res = await apiRequest('api/auth.php', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'register', full_name: fullName, username, password }),
-      });
-      applyCurrentUser(res.user || null);
-      hideAuthOverlay();
-      els.registerForm.reset();
-      await fetchDbRecords();
-      updateSaveButtonLabel();
-      renderRecordsList();
-      if (appState.activeFormId === 'dashboard') renderDashboard();
-      showToast('Account created. Welcome, ' + ((res.user && (res.user.fullName || res.user.username)) || fullName) + '!', 'ok');
-    } catch (err) {
-      showAuthError(els.registerError, err.message || 'Could not create account.');
-    } finally {
-      els.registerSubmitBtn.disabled = false;
     }
   }
 
@@ -1178,16 +1069,9 @@
       await apiRequest('api/auth.php', { method: 'POST', body: JSON.stringify({ action: 'logout' }) });
     } catch (_) {}
     applyCurrentUser(null);
-    appState.dbRecords = [];
-    appState.dbDeletedRecords = [];
-    appState.dbAllRecords = [];
-    appState.loadedRecordByForm = {};
-    updateRecordsBadge();
-    updateSaveButtonLabel();
-    renderRecordsList();
-    showAuthOverlay('login');
-    showToast('Signed out.', 'ok');
+    redirectToLogin();
   }
+
   async function detectBackend() {
     if (window.location.protocol === 'file:') {
       setDbMode(false);
@@ -1196,19 +1080,16 @@
     try {
       const res = await apiRequest('api/health.php');
       setDbMode(true, res.records);
+    } catch (_) {
+      setDbMode(false);
+    }
 
-      await refreshAuthState();
-      if (appState.currentUser) {
-        await fetchDbRecords();
-      }
-
-      // Refresh dashboard stats once the database mode/records are known.
+    const user = await refreshAuthState();
+    if (user && appState.dbConnected) {
+      await fetchDbRecords();
       if (appState.activeFormId === 'dashboard') {
         renderDashboard();
       }
-    } catch (_) {
-      setDbMode(false);
-      await refreshAuthState().catch(() => {});
     }
   }
 
@@ -1734,10 +1615,6 @@
   }
 
   function bindAuthEvents() {
-    if (els.authTabLogin) els.authTabLogin.addEventListener('click', () => setAuthTab('login'));
-    if (els.authTabRegister) els.authTabRegister.addEventListener('click', () => setAuthTab('register'));
-    if (els.loginForm) els.loginForm.addEventListener('submit', handleLoginSubmit);
-    if (els.registerForm) els.registerForm.addEventListener('submit', handleRegisterSubmit);
     if (els.logoutBtn) els.logoutBtn.addEventListener('click', handleLogout);
   }
 

@@ -1,0 +1,63 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Nexus GAM</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261210w" />
+</head>
+<body class="auth-page">
+  <div class="ambient-shell" aria-hidden="true">
+    <span class="ambient-orb ambient-orb-one"></span>
+    <span class="ambient-orb ambient-orb-two"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
+  <main class="auth-page-main">
+    <div class="auth-card" role="main" aria-labelledby="authTitle">
+      <div class="auth-brand">
+        <img class="auth-logo" src="logo.jpg" alt="Nexus GAM" />
+        <div>
+          <div class="auth-brand-title">Nexus GAM</div>
+          <div class="auth-brand-sub">Government Accounting Suite</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab is-active" id="authTabLogin" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabRegister" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="on">
+        <h1 id="authTitle">Sign in to your account</h1>
+        <p class="auth-hint">Use your MySQL account to access your saved records.</p>
+        <label class="auth-label" for="loginUsername">Username</label>
+        <input class="auth-input" id="loginUsername" name="username" type="text" autocomplete="username" required />
+        <label class="auth-label" for="loginPassword">Password</label>
+        <input class="auth-input" id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+        <div class="auth-error" id="loginError" aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="loginSubmitBtn">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" autocomplete="on" hidden>
+        <h1 class="auth-title-alt">Create an account</h1>
+        <p class="auth-hint">Your account will be saved in MySQL (coa_gam_system).</p>
+        <label class="auth-label" for="registerFullName">Full Name</label>
+        <input class="auth-input" id="registerFullName" name="full_name" type="text" autocomplete="name" required />
+        <label class="auth-label" for="registerUsername">Username</label>
+        <input class="auth-input" id="registerUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="40" required />
+        <label class="auth-label" for="registerPassword">Password</label>
+        <input class="auth-input" id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" required />
+        <label class="auth-label" for="registerPassword2">Confirm Password</label>
+        <input class="auth-input" id="registerPassword2" name="password2" type="password" autocomplete="new-password" minlength="6" required />
+        <div class="auth-error" id="registerError" aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="registerSubmitBtn">Create Account</button>
+      </form>
+
+      <p class="auth-footnote">Local MySQL account &bull; Nexus GAM</p>
+    </div>
+  </main>
+
+  <script src="js/login.js?v=20261210w"></script>
+</body>
+</html>
