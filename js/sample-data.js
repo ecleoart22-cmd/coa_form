@@ -799,7 +799,7 @@
     },
   };
 
-  // Sample records for MySQL + local-draft seeding (3 active forms).
+  // Sample records for Supabase + local-draft seeding (3 active forms).
   const SAMPLE_RECORDS = [
     // 18 Disbursement Vouchers (Checks #1001 to #1018)
     ...RCI_CHECKS.map((row, idx) => ({

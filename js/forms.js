@@ -1913,11 +1913,6 @@
     appendix61,
     appendix60,
     appendix32,
-    appendix44,
-    appendix5,
-    appendix6,
-    appendix57,
-    appendix58,
   ];
 })(window);
 

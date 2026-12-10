@@ -772,13 +772,13 @@ select option {
   box-shadow: 0 0 8px #34d399;
 }
 
-.db-badge.db-mysql {
+.db-badge.db-cloud {
   background: rgba(34, 197, 94, 0.16);
   color: #86efac;
   border: 1px solid rgba(74, 222, 128, 0.42);
 }
 
-.db-badge.db-mysql::before {
+.db-badge.db-cloud::before {
   animation: livePulseGreen 2.2s ease-in-out infinite;
 }
 
@@ -3025,6 +3025,31 @@ tr:hover .row-del-btn,
 }
 
 @media (max-width: 640px) {
+  .toolbar {
+    align-items: flex-start;
+    padding: 10px 12px;
+  }
+  .toolbar-left,
+  .toolbar-actions,
+  .toolbar-actions .toolbar-group {
+    width: 100%;
+  }
+  .toolbar-actions {
+    gap: 8px;
+  }
+  .toolbar-actions .toolbar-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toolbar-actions .toolbar-group:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toolbar-actions .btn,
+  .toolbar-select-wrap,
+  .toggle-chip {
+    width: 100%;
+    justify-content: center;
+  }
   .toolbar-group { padding-left: 0; border-left: none; }
   .toast-banner { left: 14px; right: 14px; max-width: none; }
   .save-draft-row { flex-direction: column; }
@@ -3045,6 +3070,8 @@ tr:hover .row-del-btn,
   .records-showcase-preview { height: 92px; }
   .records-showcase-copy strong { font-size: 15px; }
   .records-showcase-action { grid-column: 1 / -1; justify-content: center; margin: 0; }
+  .auth-page-main { padding: 20px 12px; }
+  .auth-card { padding: 22px 18px 20px; border-radius: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3059,7 +3086,7 @@ tr:hover .row-del-btn,
   .dash-main-title,
   .dash-aurora span,
   .dash-live-dot,
-  .db-badge.db-mysql::before,
+  .db-badge.db-cloud::before,
   .dash-card-icon::after,
   .btn::after,
   .quick-action-primary::after,
